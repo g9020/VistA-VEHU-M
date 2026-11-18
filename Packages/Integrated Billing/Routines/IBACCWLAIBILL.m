@@ -1,5 +1,5 @@
 IBACCWLAIBILL ;EDE/TPF - ACC (Automated Community Care) Claims - Action Items related to actions on a Bill; 12-SEP-2023
- ;;2.0;INTEGRATED BILLING;**770**;21-MAR-2024;Build 119
+ ;;2.0;INTEGRATED BILLING;**770,855**;21-MAR-94;Build 8
  ;;Per VA Directive 6402, this routine should not be modified.
  Q
  ;This routine contains APIs for Action Items for the ACC Community Care worklists
@@ -303,7 +303,11 @@ RESUBMITLOOP(IBDAIEN,BATCHITEM,BATCHCOMMENT,SUCCESS,LASTONEPUBLISHED) ;
  S ADDFDA(364.94,ADDIENS,.04)=$G(ASSIGNGRP)
  S ADDFDA(364.94,ADDIENS,.05)=$G(ASSIGNTOGRP)
  ;
+ I $$CURRRNA^IBACCWLUTIL(IBENCIFN)]"" S ADDFDA(364.94,ADDIENS,.07)=$$CURRRNA^IBACCWLUTIL(IBENCIFN) ;WCJ;IB855;EBILL-5901
+ ;
  D UPDATE^DIE("ES","ADDFDA","ADDIENS","ADDERR")
+ ;
+ D MFE^IBACCRPT(IBENCIFN) ;WCJ;IB855;EBILL-5901;Mark for extract for BI reporting
  ;
  I $D(ADDERR) D  Q
  .W !!,"Problem adding Previous Activity multiple for Encounter ien: : "_$G(IBENCIFN)

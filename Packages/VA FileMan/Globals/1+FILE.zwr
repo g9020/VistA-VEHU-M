@@ -21492,7 +21492,7 @@ ZWR
 ^DIC(350,"%D",23,0)=" "
 ^DIC(350,"%D",24,0)=" "
 ^DIC(350,"%D",25,0)="Per VHA Directive 10-93-142, this file definition should not be modified."
-^DIC(350,"%MSC")=3230311.17461
+^DIC(350,"%MSC")=3261118.143423
 ^DIC(350.1,0)="IB ACTION TYPE^350.1"
 ^DIC(350.1,0,"AUDIT")="@"
 ^DIC(350.1,0,"DD")="@"
@@ -25448,7 +25448,7 @@ ZWR
 ^DIC(364.9,"%D",0)="^^2^2^3241223^"
 ^DIC(364.9,"%D",1,0)="This file contains the Automated Community Care (ACC) X12 837 claim"
 ^DIC(364.9,"%D",2,0)="encounter data as received from Payer EDI."
-^DIC(364.9,"%MSC")=3260521.162141
+^DIC(364.9,"%MSC")=3261118.143435
 ^DIC(364.91,0)="ACC X12 CLAIM FAILURES^364.91"
 ^DIC(364.91,0,"AUDIT")="@"
 ^DIC(364.91,0,"DD")="@"
@@ -25540,7 +25540,7 @@ ZWR
 ^DIC(364.991,"%D",1,0)="This file is for storing parameters and their values which are used by"
 ^DIC(364.991,"%D",2,0)="eBilling and can be updated via the VistA Table Update process using the "
 ^DIC(364.991,"%D",3,0)="Transaction Application Suite."
-^DIC(364.991,"%MSC")=3260521.162141
+^DIC(364.991,"%MSC")=3261118.143435
 ^DIC(365,0)="IIV RESPONSE^365"
 ^DIC(365,0,"DD")="@"
 ^DIC(365,0,"GL")="^IBCN(365,"
@@ -26879,7 +26879,7 @@ ZWR
 ^DIC(391.919,"%D",5,0)="NOTE: Entries will be added/updated to this file remotely and distributed "
 ^DIC(391.919,"%D",6,0)="      out to all sites through a Remote Procedure Call (RPC) executed on "
 ^DIC(391.919,"%D",7,0)="      the Master Patient Index."
-^DIC(391.919,"%MSC")=3200414.121936
+^DIC(391.919,"%MSC")=3261118.143541
 ^DIC(391.92,0)="NEW PERSON TREATING FACILITY LIST^391.92"
 ^DIC(391.92,0,"AUDIT")="@"
 ^DIC(391.92,0,"DD")="@"
@@ -30356,7 +30356,7 @@ ZWR
 ^DIC(409.86,"%D",2,0)="information regarding appointment follow up each time a patient is"
 ^DIC(409.86,"%D",3,0)="contacted. This file should not be edited using Fileman, the file is"
 ^DIC(409.86,"%D",4,0)="updated using the VSE VS GUI."
-^DIC(409.86,"%MSC")=3260923.153655
+^DIC(409.86,"%MSC")=3261118.143412
 ^DIC(409.87,0)="SDEC CONSULT PID HISTORY^409.87"
 ^DIC(409.87,0,"AUDIT")="@"
 ^DIC(409.87,0,"DD")="@"

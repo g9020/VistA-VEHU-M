@@ -1,5 +1,5 @@
 IBCE837ACC ;EDE/JWS - ACC consume X12 claim data ;
- ;;2.0;INTEGRATED BILLING;**770**;23-MAY-18;Build 119
+ ;;2.0;INTEGRATED BILLING;**770,855**;23-MAY-18;Build 8
  ;;Per VA Directive 6402, this routine should not be modified.
  ;
  ; Reference to D DUZ^XUP(IBREG) in ICR #4129
@@ -93,7 +93,7 @@ ALL ;entry point for auth/create function
  . Q
  ; below will create fields used for worklist landing page(s), routing info, etc...
  D
- . I $G(IBREFD9)'="",$D(^IBA(364.9,"D",IBREFD9)) S IBDUP=1
+ . I $G(IBACCRPC1),$G(IBREFD9)'="",$D(^IBA(364.9,"D",IBREFD9)) S IBDUP=1
  . N DA,D0,DR,DIE,DIC,DI,DQ,DD,DINUM,DLAYGO,DTOUT,DUOUT
  . S DA=IBX12
  . ;S DR=".02////"_IBPATLN_";.03////"_IBPATFN_";.04////"_IBPATMN_";.1////"_IBDOB_";.11////"_$G(IBPATSSN)_";.06////"_$G(IBFT)_";.05////"_IBIO

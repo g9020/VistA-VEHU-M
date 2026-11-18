@@ -1,5 +1,5 @@
 IBCNSBL2 ;ALB/CPM - 'BILL NEXT PAYOR' BULLETIN ;08-AUG-96
- ;;2.0;INTEGRATED BILLING;**52,80,153,240,432,568**;21-MAR-94;Build 40
+ ;;2.0;INTEGRATED BILLING;**52,80,153,240,432,568,855**;21-MAR-94;Build 8
  ;;Per VA Directive 6402, this routine should not be modified.
  ;
 EOB(IBIFN,IBORIG,IBPYMT,IBTXT) ; determine if there may be another payer for this claim that should be billed
@@ -94,7 +94,9 @@ BULL(IBIFN,IBORIG,IBPYMT) ; Generate bulletin detailing next payer for a claim, 
  ;
  N X,IB,IBX,IBTXT,IBP,IBGRP,IBWLF  ;WCJ;IB*2.0*432
  ;
- S IBX=$$EOB($G(IBIFN),$G(IBORIG),$G(IBPYMT),.IBTXT) I '$D(IBTXT) D WLCK(IBIFN) G BULLQ
+ S IBX=$$EOB($G(IBIFN),$G(IBORIG),$G(IBPYMT),.IBTXT)
+ D MFE^IBACCRPT(,IBIFN)  ;WCJ;EBILL-5901;IB855
+ I '$D(IBTXT) D WLCK(IBIFN) G BULLQ
  ;
  ; WCJ;IB*2.0*432;Trigger commercial auto processing.  
  ; This will replace the bulletin when activated.  

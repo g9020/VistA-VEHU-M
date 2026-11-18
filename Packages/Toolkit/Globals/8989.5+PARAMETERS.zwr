@@ -1,6 +1,6 @@
 OSEHRA ZGO Export: PARAMETERS
 ZWR
-^XTV(8989.5,0)="PARAMETERS^8989.5IV^19552^15666"
+^XTV(8989.5,0)="PARAMETERS^8989.5IV^19554^15668"
 ^XTV(8989.5,1,0)="26;DIC(9.4,^78^1"
 ^XTV(8989.5,1,1)=1
 ^XTV(8989.5,2,0)="26;DIC(9.4,^77^1"
@@ -21325,7 +21325,7 @@ ZWR
 ^XTV(8989.5,13272,0)="173;DIC(9.4,^631^1"
 ^XTV(8989.5,13272,1)="http://vaww.domain.ext/hia/Downloads.htm"
 ^XTV(8989.5,13273,0)="173;DIC(9.4,^629^1"
-^XTV(8989.5,13273,1)="CAPRI GUI V2.7*256.38*1*A*3261015*1.3*1.3"
+^XTV(8989.5,13273,1)="CAPRI GUI V2.7*258.48*1*A*3261221*1.3*1.3"
 ^XTV(8989.5,13274,0)="20012;VA(200,^466^FBOUNDS"
 ^XTV(8989.5,13274,1)="0,0,0,0"
 ^XTV(8989.5,13275,0)="20012;VA(200,^466^FWIDTH"
@@ -36508,7 +36508,7 @@ ZWR
 ^XTV(8989.5,19037,0)=";DIC(9.4,^1049^1"
 ^XTV(8989.5,19037,1)="clinical-document"
 ^XTV(8989.5,19038,0)="173;DIC(9.4,^1041^1"
-^XTV(8989.5,19038,1)="DVBA*2.7*255.32"
+^XTV(8989.5,19038,1)="DVBA*2.7*256.38"
 ^XTV(8989.5,19039,0)="166;DIC(9.4,^1058^1"
 ^XTV(8989.5,19039,1)=9728
 ^XTV(8989.5,19040,0)="166;DIC(9.4,^1053^1"
@@ -37674,19 +37674,19 @@ ZWR
 ^XTV(8989.5,19542,0)="173;DIC(9.4,^1180^14"
 ^XTV(8989.5,19542,1)="10.4!NS_CLD!http://vler.domain.ext/vler/schemas/health/clinicalDocuments/clinicalAssessments/cpExams/Claim/"
 ^XTV(8989.5,19543,0)="173;DIC(9.4,^1180^15"
-^XTV(8989.5,19543,1)="11.0!NS_NIEM_XSD!http://niem.gov/niem/proxy/xsd/2.0"
+^XTV(8989.5,19543,1)="11.1!NS_NIEM_XSD!http://niem.gov/niem/proxy/xsd/2.0"
 ^XTV(8989.5,19544,0)="173;DIC(9.4,^1180^16"
-^XTV(8989.5,19544,1)="11.0!NS_S!http://niem.gov/niem/structures/2.0"
+^XTV(8989.5,19544,1)="11.1!NS_S!http://niem.gov/niem/structures/2.0"
 ^XTV(8989.5,19545,0)="173;DIC(9.4,^1180^17"
-^XTV(8989.5,19545,1)="11.0!NS_XSI!http://www.w3.org/2001/XMLSchema-instance"
+^XTV(8989.5,19545,1)="11.1!NS_XSI!http://www.w3.org/2001/XMLSchema-instance"
 ^XTV(8989.5,19546,0)="173;DIC(9.4,^1180^18"
-^XTV(8989.5,19546,1)="11.0!DOCUMENT_TYPE_VERSION!2.0"
+^XTV(8989.5,19546,1)="11.1!DOCUMENT_TYPE_VERSION!2.0"
 ^XTV(8989.5,19547,0)="173;DIC(9.4,^1180^19"
-^XTV(8989.5,19547,1)="11.0!NS_NC!http://niem.gov/niem/niem-core/2.2"
+^XTV(8989.5,19547,1)="11.1!NS_NC!http://niem.gov/niem/niem-core/2.2"
 ^XTV(8989.5,19548,0)="173;DIC(9.4,^1180^20"
-^XTV(8989.5,19548,1)="11.0!NS_VLER!http://domain.ext/vler/schemas/vlerSupersetSchema/1.4/vler"
+^XTV(8989.5,19548,1)="11.1!NS_VLER!http://domain.ext/vler/schemas/vlerSupersetSchema/1.4/vler"
 ^XTV(8989.5,19549,0)="173;DIC(9.4,^1180^21"
-^XTV(8989.5,19549,1)="11.0!NS_CLD!http://vler.domain.ext/vler/schemas/health/clinicalDocuments/clinicalAssessments/cpExams/Claim/"
+^XTV(8989.5,19549,1)="11.1!NS_CLD!http://vler.domain.ext/vler/schemas/health/clinicalDocuments/clinicalAssessments/cpExams/Claim/"
 ^XTV(8989.5,19550,0)="173;DIC(9.4,^1182^1"
 ^XTV(8989.5,19550,1)=""
 ^XTV(8989.5,19550,2,0)="^^17^17^3260923"
@@ -37711,6 +37711,10 @@ ZWR
 ^XTV(8989.5,19551,1)="0!jsons!pdfs!XMLschemas!XMLschemas\exchange!XMLschemas\extension!XMLschemas\subset"
 ^XTV(8989.5,19552,0)="261;DIC(9.4,^1183^1"
 ^XTV(8989.5,19552,1)=5
+^XTV(8989.5,19553,0)=";DIC(9.4,^1184^1"
+^XTV(8989.5,19553,1)=1
+^XTV(8989.5,19554,0)="173;DIC(9.4,^1184^1"
+^XTV(8989.5,19554,1)=1
 ^XTV(8989.5,"AC",9,"10000000020;VA(200,",1)=120
 ^XTV(8989.5,"AC",9,"10000000020;VA(200,",1,6413)=""
 ^XTV(8989.5,"AC",9,"10000000246;VA(200,",1)=999
@@ -62498,7 +62502,7 @@ ZWR
 ^XTV(8989.5,"AC",625,"566;DIC(9.4,",1,13122)=""
 ^XTV(8989.5,"AC",627,"566;DIC(9.4,",1)=1
 ^XTV(8989.5,"AC",627,"566;DIC(9.4,",1,13123)=""
-^XTV(8989.5,"AC",629,"173;DIC(9.4,",1)="CAPRI GUI V2.7*256.38*1*A*3261015*1.3*1.3"
+^XTV(8989.5,"AC",629,"173;DIC(9.4,",1)="CAPRI GUI V2.7*258.48*1*A*3261221*1.3*1.3"
 ^XTV(8989.5,"AC",629,"173;DIC(9.4,",1,13273)=""
 ^XTV(8989.5,"AC",629,";DIC(9.4,",1)="GUI V2.7*193*1*A"
 ^XTV(8989.5,"AC",629,";DIC(9.4,",1,13268)=""
@@ -64048,7 +64052,7 @@ ZWR
 ^XTV(8989.5,"AC",1035,"114;DIC(9.4,",1,19026)=""
 ^XTV(8989.5,"AC",1040,"114;DIC(9.4,",1)=3220803.17
 ^XTV(8989.5,"AC",1040,"114;DIC(9.4,",1,19027)=""
-^XTV(8989.5,"AC",1041,"173;DIC(9.4,",1)="DVBA*2.7*255.32"
+^XTV(8989.5,"AC",1041,"173;DIC(9.4,",1)="DVBA*2.7*256.38"
 ^XTV(8989.5,"AC",1041,"173;DIC(9.4,",1,19038)=""
 ^XTV(8989.5,"AC",1041,";DIC(9.4,",1)="DVBA*2.7*240.1"
 ^XTV(8989.5,"AC",1041,";DIC(9.4,",1,19029)=""
@@ -64904,19 +64908,19 @@ ZWR
 ^XTV(8989.5,"AC",1180,"173;DIC(9.4,",13,19541)=""
 ^XTV(8989.5,"AC",1180,"173;DIC(9.4,",14)="10.4!NS_CLD!http://vler.domain.ext/vler/schemas/health/clinicalDocuments/clinicalAssessments/cpExams/Claim/"
 ^XTV(8989.5,"AC",1180,"173;DIC(9.4,",14,19542)=""
-^XTV(8989.5,"AC",1180,"173;DIC(9.4,",15)="11.0!NS_NIEM_XSD!http://niem.gov/niem/proxy/xsd/2.0"
+^XTV(8989.5,"AC",1180,"173;DIC(9.4,",15)="11.1!NS_NIEM_XSD!http://niem.gov/niem/proxy/xsd/2.0"
 ^XTV(8989.5,"AC",1180,"173;DIC(9.4,",15,19543)=""
-^XTV(8989.5,"AC",1180,"173;DIC(9.4,",16)="11.0!NS_S!http://niem.gov/niem/structures/2.0"
+^XTV(8989.5,"AC",1180,"173;DIC(9.4,",16)="11.1!NS_S!http://niem.gov/niem/structures/2.0"
 ^XTV(8989.5,"AC",1180,"173;DIC(9.4,",16,19544)=""
-^XTV(8989.5,"AC",1180,"173;DIC(9.4,",17)="11.0!NS_XSI!http://www.w3.org/2001/XMLSchema-instance"
+^XTV(8989.5,"AC",1180,"173;DIC(9.4,",17)="11.1!NS_XSI!http://www.w3.org/2001/XMLSchema-instance"
 ^XTV(8989.5,"AC",1180,"173;DIC(9.4,",17,19545)=""
-^XTV(8989.5,"AC",1180,"173;DIC(9.4,",18)="11.0!DOCUMENT_TYPE_VERSION!2.0"
+^XTV(8989.5,"AC",1180,"173;DIC(9.4,",18)="11.1!DOCUMENT_TYPE_VERSION!2.0"
 ^XTV(8989.5,"AC",1180,"173;DIC(9.4,",18,19546)=""
-^XTV(8989.5,"AC",1180,"173;DIC(9.4,",19)="11.0!NS_NC!http://niem.gov/niem/niem-core/2.2"
+^XTV(8989.5,"AC",1180,"173;DIC(9.4,",19)="11.1!NS_NC!http://niem.gov/niem/niem-core/2.2"
 ^XTV(8989.5,"AC",1180,"173;DIC(9.4,",19,19547)=""
-^XTV(8989.5,"AC",1180,"173;DIC(9.4,",20)="11.0!NS_VLER!http://domain.ext/vler/schemas/vlerSupersetSchema/1.4/vler"
+^XTV(8989.5,"AC",1180,"173;DIC(9.4,",20)="11.1!NS_VLER!http://domain.ext/vler/schemas/vlerSupersetSchema/1.4/vler"
 ^XTV(8989.5,"AC",1180,"173;DIC(9.4,",20,19548)=""
-^XTV(8989.5,"AC",1180,"173;DIC(9.4,",21)="11.0!NS_CLD!http://vler.domain.ext/vler/schemas/health/clinicalDocuments/clinicalAssessments/cpExams/Claim/"
+^XTV(8989.5,"AC",1180,"173;DIC(9.4,",21)="11.1!NS_CLD!http://vler.domain.ext/vler/schemas/health/clinicalDocuments/clinicalAssessments/cpExams/Claim/"
 ^XTV(8989.5,"AC",1180,"173;DIC(9.4,",21,19549)=""
 ^XTV(8989.5,"AC",1181,"173;DIC(9.4,",1)=100
 ^XTV(8989.5,"AC",1181,"173;DIC(9.4,",1,19517)=""
@@ -64928,6 +64932,10 @@ ZWR
 ^XTV(8989.5,"AC",1182,";DIC(9.4,",1,19515)=""
 ^XTV(8989.5,"AC",1183,"261;DIC(9.4,",1)=5
 ^XTV(8989.5,"AC",1183,"261;DIC(9.4,",1,19552)=""
+^XTV(8989.5,"AC",1184,"173;DIC(9.4,",1)=1
+^XTV(8989.5,"AC",1184,"173;DIC(9.4,",1,19554)=""
+^XTV(8989.5,"AC",1184,";DIC(9.4,",1)=1
+^XTV(8989.5,"AC",1184,";DIC(9.4,",1,19553)=""
 ^XTV(8989.5,"AC",4649,"500;DIC(4,",1)=1
 ^XTV(8989.5,"AC",4649,"500;DIC(4,",1,6025)=""
 ^XTV(8989.5,"AC",4650,"10000000012;VA(200,",1)=63
@@ -75700,6 +75708,7 @@ ZWR
 ^XTV(8989.5,"B","173;DIC(9.4,",19549)=""
 ^XTV(8989.5,"B","173;DIC(9.4,",19550)=""
 ^XTV(8989.5,"B","173;DIC(9.4,",19551)=""
+^XTV(8989.5,"B","173;DIC(9.4,",19554)=""
 ^XTV(8989.5,"B","17;SC(",18760)=""
 ^XTV(8989.5,"B","195;SC(",983)=""
 ^XTV(8989.5,"B","195;SC(",984)=""
@@ -85498,3 +85507,4 @@ ZWR
 ^XTV(8989.5,"B",";DIC(9.4,",19514)=""
 ^XTV(8989.5,"B",";DIC(9.4,",19515)=""
 ^XTV(8989.5,"B",";DIC(9.4,",19516)=""
+^XTV(8989.5,"B",";DIC(9.4,",19553)=""

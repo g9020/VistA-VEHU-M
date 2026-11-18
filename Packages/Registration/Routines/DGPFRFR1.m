@@ -1,5 +1,5 @@
 DGPFRFR1 ;ALB/RBS - PRF ASSIGNMENTS DUE REVIEW REPORT CONT. ; 5/21/03 4:40pm
- ;;5.3;Registration;**425**;Aug 13, 1993
+ ;;5.3;Registration;**425,1156**;Aug 13, 1993;Build 4
  ;
  ;This routine will create the ASSIGNMENTS DUE FOR REVIEW REPORT.
  ;This routine will be used to display or print all of the patient
@@ -70,6 +70,10 @@ BLDTMP(DGSORT,DGDFN,DGIEN,DGLIST) ; list global builder
  ;retrieve a single assign record
  Q:'$$GETASGN^DGPFAA(DGIEN,.DGPFA)
  I +DGC,$P(DGPFA("FLAG"),U)'[+DGC Q   ;not category selected
+ ;1156 start
+ ;quit if not the owning site
+ Q:'$$ISDIV^DGPFUT(+DGPFA("OWNER"))
+ ;1156 end
  ;retrieve initial history assign record
  Q:'$$GETHIST^DGPFAAH($$GETFIRST^DGPFAAH(DGIEN),.DGPFAH)
  ;-- get 'initial assignment' date

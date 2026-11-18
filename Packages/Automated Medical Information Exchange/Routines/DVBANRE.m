@@ -1,5 +1,5 @@
 DVBANRE ;ALB/NGC - New Requests Export - RPCs and Taskman entry points ; 9/22/25 12:57pm
- ;;2.7;AMIE;**255**;Apr 10, 1995;Build 21
+ ;;2.7;AMIE;**255,258**;Apr 10, 1995;Build 27
  ;Per VHA Directive 6402 this routine should not be modified
  ;
  ;ICRs 
@@ -82,11 +82,11 @@ MARKRPC(DVBRSLT,DVBPROCESSID,DVBEXPORTMARK) ;CAPRI-12378:NGC - Mark a export ite
  Q
  ;
  ;
-OPENRPC(DVBRETURN,DVBPROCESSID) ;CAPRI-12377:NGC - Return an array of the selected export file
+OPENRPC(DVBRETURN,DVBPROCESSID,DVBSSNR) ;CAPRI-12377:NGC - Return an array of the selected export file
  ;DVBA CAPRI NRE OPEN
  ;Parameters  - dvbProcessId : processing (export file) id
  ;Returns     - global array of string.  header row followed by nn csv rows
- N DVBROW,DVBREQID,DVBDFN,DVBCSV,DVBEXAM,DVBCNUMBER,DVBSSN,DVBCOUNT
+ N DVBROW,DVBREQID,DVBDFN,DVBCSV,DVBEXAM,DVBCNUMBER,DVBSSN,DVBCOUNT,DVBSSNS
  S DVBRETURN=$NA(^TMP("RPCNREOPEN",$J)) K @DVBRETURN
  D PROCESSSTATUS^DVBANREP(DVBPROCESSID,.DVBPROCESSSTATUS)
  I ('$D(DVBPROCESSSTATUS)) S @DVBRETURN@(0)="-1^Process Id not found" Q
@@ -94,14 +94,17 @@ OPENRPC(DVBRETURN,DVBPROCESSID) ;CAPRI-12377:NGC - Return an array of the select
  S DVBROW=DVBROW+1,@DVBRETURN@(DVBROW)=$$CSV^DVBLIBGN("C&P New Requests Export - Division: "_$$GET1^DIQ(40.8,DVBPROCESSSTATUS("divId"),.01))
  S DVBROW=DVBROW+1,@DVBRETURN@(DVBROW)=$$CSV^DVBLIBGN("Export generated: "_$$FMTE^XLFDT(DVBPROCESSSTATUS("processDTM"),"1PM")_". Last run: "_$$FMTE^XLFDT(DVBPROCESSSTATUS("prevProcessDTM"),"1PM"))
  S DVBROW=DVBROW+1,@DVBRETURN@(DVBROW)=""
- S DVBROW=DVBROW+1,@DVBRETURN@(DVBROW)="Patient,SSN,DateOfBirth,RequestDate,Requester,ExamCount,CurrentStatus"
+ ;CAPRI-29298 BG 9/10/2026
+ I $G(DVBSSNR)'=1 S DVBROW=DVBROW+1,@DVBRETURN@(DVBROW)="Patient,SSN,DateOfBirth,RequestDate,Requester,ExamCount,CurrentStatus"
+ I $G(DVBSSNR)=1 S DVBROW=DVBROW+1,@DVBRETURN@(DVBROW)="Patient,PatientID,DateOfBirth,RequestDate,Requester,ExamCount,CurrentStatus"
  S DVBREQID=""
  F  S DVBREQID=$O(DVBPROCESSSTATUS("request",DVBREQID)) Q:DVBREQID=""  D
  . S DVBDFN=$$GET1^DIQ(396.3,DVBREQID,.01,"I")
  . S DVBCSV="",$P(DVBCSV,"~",8)=""
  . S $P(DVBCSV,"~",1)=$$CSV^DVBLIBGN($$GET1^DIQ(2,DVBDFN,.01))                               ; patient Name
  . D:('$$ISSENSITIVE^DVBLIBGN(DVBDFN))
- .. S DVBSSN=$$GET1^DIQ(2,DVBDFN,.09,"I"),$P(DVBCSV,"~",2)=$$CSV^DVBLIBGN($S(DVBSSN?9N:$TR("abc-de-fghi","abcdefghi",DVBSSN),1:DVBSSN)) ; SSN
+ .. I $G(DVBSSNR)'="1" S DVBSSN=$$GET1^DIQ(2,DVBDFN,.09,"I"),$P(DVBCSV,"~",2)=$$CSV^DVBLIBGN($S(DVBSSN?9N:$TR("abc-de-fghi","abcdefghi",DVBSSN),1:DVBSSN)) ; SSN
+ .. I $G(DVBSSNR)=1 S DVBSSNS=$$ICNEDIPI^DVBASSNR1(DVBDFN),$P(DVBCSV,"~",2)="ICN: "_$P(DVBSSNS,U,1)
  .. S $P(DVBCSV,"~",3)=$$CSV^DVBLIBGN($$GET1^DIQ(2,DVBDFN,.03,"E"))                          ; Date of Birth
  .. S $P(DVBCSV,"~",4)=$$CSV^DVBLIBGN($$FMTE^XLFDT($$GET1^DIQ(396.3,DVBREQID,1,"I"),"1PM"))  ; 2507 Request Date (no seconds)
  .. S $P(DVBCSV,"~",5)=$$CSV^DVBLIBGN($$GET1^DIQ(396.3,DVBREQID,3,"E"))                      ; 2507 Requester

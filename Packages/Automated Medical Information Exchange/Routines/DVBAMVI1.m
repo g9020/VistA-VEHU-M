@@ -1,9 +1,9 @@
 DVBAMVI1 ;ALB/RPM - CAPRI MVI SEARCH 1305/1306 PROCESSING ;6/27/2012
- ;;2.7;AMIE;**181**;Apr 10, 1995;Build 38
+ ;;2.7;AMIE;**181,258**;Apr 10, 1995;Build 27
  ;
  Q  ;NO DIRECT ENTRY
  ;
-FNDPAT(DVBRSLT,DVBDEM,DVBQUANT,DVBFRMT) ;
+FNDPAT(DVBRSLT,DVBDEM,DVBQUANT,DVBFRMT,DVBSSNR) ;
  ;This procedure supports the DVBA MVI SEARCH PERSON remote procedure.
  ;
  ;  Input:
@@ -12,7 +12,7 @@ FNDPAT(DVBRSLT,DVBDEM,DVBQUANT,DVBFRMT) ;
  ;         FIRSTNAME                      - piece 1 (required)
  ;         MIDDLENAME or INITIAL          - piece 2 (optional)
  ;         LASTNAME                       - piece 3 (required)
- ;         SSN (9 digits)                 - piece 4 (required)
+ ;         SSN (9 digits) or ICN          - piece 4 (required)
  ;         DATE OF BIRTH (FileMan format) - piece 5 (optional)
  ;
  ;         ex.  CAPRI^TEST^PATIENT^999999999^2540101
@@ -21,6 +21,8 @@ FNDPAT(DVBRSLT,DVBDEM,DVBQUANT,DVBFRMT) ;
  ;    DVBFRMT - optional name format type.
  ;       0 (Default) - Return name in First Middle Last Suffix format
  ;       1           - Return name in Last,First Middle Suffix format
+ ;    DVBSSNR - optional SSN Reduction Feature Flag
+ ;              1 - on ICN passed in, 0 - off SSN passed in
  ;
  ; Output:
  ;   DVBRSLT - array of matching patient records in caret-delimited
@@ -44,7 +46,7 @@ FNDPAT(DVBRSLT,DVBDEM,DVBQUANT,DVBFRMT) ;
  N DVBXMLR  ;1306 HL7v3 XML
  N DVBCNT  ;number of results
  N DVBPRS  ;parsed results
- S DVBCNT=0
+ S DVBCNT=0,DVBSSNR=+$G(DVBSSNR)   ;CAPRI-29172 JCS 09/03/2026
  ;
  ;create the 1305 request message
  I (+$G(DVBQUANT)<1)!(+$G(DVBQUANT)>10) S DVBQUANT=10
@@ -101,7 +103,7 @@ CRE81305(DVBDEM,DVBQUANT) ; create 1305 request xml document
  ;
  ;Header
  S MPIXML="<PRPA_IN201305UV02 xmlns=""urn:hl7-org:v3"" "
- S MPIXML=MPIXML_"xmlns:ps=""http://vaww.oed.oit.va.gov"" "
+ S MPIXML=MPIXML_"xmlns:ps=""http://vaww.oed.oit.domain.ext"" "
  S MPIXML=MPIXML_"xmlns:xsi=""http://www.w3.org/2001/XMLSchema-instance"
  S MPIXML=MPIXML_""" xsi:schemaLocation=""urn:hl7-org:v3 ../../schema/"
  S MPIXML=MPIXML_"HL7V3/NE2008/multicacheschemas/PRPA_IN201305UV02.xsd"
@@ -144,8 +146,12 @@ CRE81305(DVBDEM,DVBQUANT) ; create 1305 request xml document
  . S MPIXML=MPIXML_"<semanticsText>LivingSubject..birthTime</semanticsText>"
  . S MPIXML=MPIXML_"</livingSubjectBirthTime>"
  S MPIXML=MPIXML_"<livingSubjectId>"
- S MPIXML=MPIXML_"<value root=""2.16.840.1.113883.4.1"" extension="""_DVBSSN_"""/>"
- S MPIXML=MPIXML_"<semanticsText>SSN</semanticsText>"
+ I 'DVBSSNR D
+ . S MPIXML=MPIXML_"<value root=""2.16.840.1.113883.4.1"" extension="""_DVBSSN_"""/>"  ;CAPRI-29172 JCS 09/03/2026
+ . S MPIXML=MPIXML_"<semanticsText>SSN</semanticsText>"
+ I DVBSSNR D
+ . S MPIXML=MPIXML_"<value root=""2.16.840.1.113883.4.349"" extension="""_DVBSSN_"""/>"             ;CAPRI-29172 JCS 09/03/2026
+ . S MPIXML=MPIXML_"<semanticsText>ICN</semanticsText>"
  S MPIXML=MPIXML_"</livingSubjectId>"
  S MPIXML=MPIXML_"<livingSubjectName>"
  S MPIXML=MPIXML_"<value use=""L"">"
@@ -275,6 +281,7 @@ OUTPUT(DVBIN,DVBOUT) ;
  S DVBCNT=0
  S DVBTOT=0
  F  S DVBCNT=$O(DVBIN(DVBCNT)) Q:'DVBCNT  D
+ . I +DVBSSNR,$G(DVBIN(DVBCNT,"ICN"))'[$P(DVBDEM,U,4) Q   ;CAPRI-29172 JCS 09/03/2026
  . S DVBTOT=DVBTOT+1
  . I DVBFRMT D  ;Last,First Middle Suffix
  . . S DVBOUT(DVBCNT)=$G(DVBIN(DVBCNT,"FAMILY"))_","_$G(DVBIN(DVBCNT,"NAME"))
@@ -286,5 +293,6 @@ OUTPUT(DVBIN,DVBOUT) ;
  I $G(DVBIN(0))="AE" D
  . S DVBOUT(0)=DVBTOT_U_"Acknowledgement Error: "_$G(DVBIN(0,"ACKNOWLEDGEMENTDETAIL"))
  E  D
- . S DVBOUT(0)=DVBTOT_U_$G(DVBIN(0))
+ . I DVBTOT S DVBOUT(0)=DVBTOT_U_$G(DVBIN(0))                  ;CAPRI-29172 JCS 09/03/2026
+ . E  S DVBOUT(0)=DVBTOT_U_"No match found for patient"        ;CAPRI-29172 JCS 09/03/2026
  Q

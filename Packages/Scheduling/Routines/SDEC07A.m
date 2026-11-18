@@ -1,5 +1,5 @@
 SDEC07A ;ALB/SAT,PC - VISTA SCHEDULING RPCS ;Feb 12, 2020@15:22
- ;;5.3;Scheduling;**627,642,651,679,686,694**;Aug 13, 1993;Build 61
+ ;;5.3;Scheduling;**627,642,651,679,686,694,938**;Aug 13, 1993;Build 13
  ;;Per VHA Directive 2004-038, this routine should not be modified
  ;References made to ICR #6185 and #4837
  ;
@@ -300,4 +300,15 @@ ERR1(SDECERR) ;Error processing
  S ^TMP("SDEC",$J,SDECI)=SDECERR_$C(30)
  S SDECI=SDECI+1
  S ^TMP("SDEC",$J,SDECI)=$C(31)
+ Q
+ ;
+ERR07(SDECI,SDECERR,DFN,LOCK) ;Error processing called by ERR^SDEC07 ;938
+ S SDECI=SDECI+1
+ S SDECERR=$TR(SDECERR,"^","~")
+ S ^TMP("SDEC07",$J,SDECI)=$G(SDECAPPTID,0)_"^"_SDECERR_$C(30)
+ S SDECI=SDECI+1
+ S ^TMP("SDEC07",$J,SDECI)=$C(31)
+ I $G(LOCK)=1 L -^DPT(DFN)
+ I $G(LOCK)=2 L -^DPT(DFN)
+ I +$G(SDECAPPTID) L -^SDEC(409.84,SDECAPPTID)
  Q

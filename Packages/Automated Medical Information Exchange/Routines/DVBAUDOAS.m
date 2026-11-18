@@ -1,5 +1,5 @@
 DVBAUDOAS ;ALB/CP - Summarize Audit Records ; 5/30/18 9:40am
- ;;2.7;AMIE;**256**;;Build 19
+ ;;2.7;AMIE;**256,258**;;Build 27
  ; Per VHA Directive 6402 this routine should not be modified
  ;      $$FIND1^DIC    ; # 2051
  ;           YN^DICN   ; #10009
@@ -25,9 +25,10 @@ AUTOTASK ; Scheduled taskMan entry point
  S DVBCNT=0 ; Number of AMIE OPTION AUDIT EVENT records processed
  S DVBQUIT=0 ; Initialize quit flag to NO
  ;
- S DVBMAXHIST=$$GET^XPAR("PKG.DVBAB OPTION AUDIT","DVBAB MAX OCCURRENCES HISTORY",)
+ S DVBMAXHIST=$$GET^XPAR("PKG","DVBAB MAX OCCURRENCES HISTORY",)
  I 'DVBMAXHIST D  ; If no PARAMETERS entry found, then set value to 100
  . D EN^XPAR("PKG","DVBAB MAX OCCURRENCES HISTORY",,100)
+ S DVBMAXHIST=$$GET^XPAR("PKG","DVBAB MAX OCCURRENCES HISTORY",) ;CAPRI-30762 CP 8/26/26
  ;
  S DVBIENEVENT=0 ; AMIE OPTION AUDIT EVENT record IEN
  F  S DVBIENEVENT=$O(^DVB(396.999,DVBIENEVENT)) Q:'DVBIENEVENT!DVBQUIT  D  S DVBQUIT=0 ;

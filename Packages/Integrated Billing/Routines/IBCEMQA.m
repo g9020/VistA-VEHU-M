@@ -1,5 +1,5 @@
 IBCEMQA ;DAOU/ESG - MRA QUIET BILL AUTHORIZATION ;25-MAR-2003
- ;;2.0;INTEGRATED BILLING;**155,432,592**;21-MAR-94;Build 58
+ ;;2.0;INTEGRATED BILLING;**155,432,592,855**;21-MAR-94;Build 8
  ;;Per VA Directive 6402, this routine should not be modified.
  ;
  Q   ; must be called at proper entry point
@@ -108,6 +108,8 @@ AUTH(IBIFN,ERRMSG,IBMRANOT) ; Entry Point
  . S IB364=$$ADDTBILL^IBCB1(IBIFN,IBTXSTAT)
  . I '$P(IB364,U,3) S ERRMSG="Error loading bill into transmit file."
  . Q
+ ;
+ D MFE^IBACCRPT(,IBIFN)   ;WCJ;IB855;EBILL-5901;Mark for extract for BI reporting
  ;
  ; Pass completed bill to Accounts Receivable (quietly)
  D ARPASS^IBCB1(IBIFN,0)

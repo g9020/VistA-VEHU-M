@@ -1,5 +1,5 @@
 PSSDSAPI ;BIR/RTR - Dose Check APIs routine ; Jun 09, 2008@16:00
- ;;1.0;PHARMACY DATA MANAGEMENT;**117,160,173,178,206,224,254**;9/30/97;Build 109
+ ;;1.0;PHARMACY DATA MANAGEMENT;**117,160,173,178,206,224,254,269**;9/30/97;Build 6
  ;
 EXMT(PSSVLIEN) ;Test if Drug should have Dose Call performed on it
  ;PSSVLIEN=File 50 internal entry number 
@@ -112,7 +112,10 @@ DAY ;Day of week schedule
  S PSSFWFND=$F(PSSFWSC,"@")
  S PSSFWRGH=$E(PSSFWSC,PSSFWFND,PSSFWLTH)
  S PSSFWTMP=$S($E(PSSFWRGH,$L(PSSFWRGH))'="-":PSSFWRGH_"-",1:PSSFWRGH)
- I PSSFWTMP?.(2N1"-")!(PSSFWTMP?.(4N1"-")) D  Q:$G(PSSDCF)]""  S PSSFWRST=PSSFWCNT,PSSFWPR1=1 Q
+ ;PSS*1.0*269: Commented out S PSSFWRST=PSSFWCNT,PSSFWPR1=1 in line below.
+ ;             so "could not be performed" message displays for schedules not
+ ;             defined in file 51.1.
+ I PSSFWTMP?.(2N1"-")!(PSSFWTMP?.(4N1"-")) D  Q:$G(PSSDCF)]""  Q  ;S PSSFWRST=PSSFWCNT,PSSFWPR1=1 Q
  .S PSSDCF=$$DOWAT^PSSSCHMS(PSSFWSC,$G(PSSDRG))
  .I PSSDCF]"" S PSSFWRST=$P(PSSDCF,U),PSSFWPR1=1 Q
  .S PSSFWCNT=0 F PSSFWLP=1:1:$L(PSSFWTMP) I $E(PSSFWTMP,PSSFWLP)="-" S PSSFWCNT=PSSFWCNT+1

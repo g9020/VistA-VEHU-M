@@ -1,5 +1,5 @@
 DVBCPRN1 ;ALB/GTS-557/THM-C&P FINAL REPORT PRINT ; 9/3/91  8:05 AM
- ;;2.7;AMIE;**31,193**;Apr 10, 1995;Build 84
+ ;;2.7;AMIE;**31,193,258**;Apr 10, 1995;Build 27
  ;
 PHYS S PHYS=$S($D(^DVB(396.4,DA,0)):$P(^(0),U,7),1:"")
  Q
@@ -31,7 +31,12 @@ HDR S PG=PG+1 I PG>1 D HDR2^DVBCUTL2 Q
  W ?35,"** FINAL **",! W ?(80-$L(OUTTIME)\2),OUTTIME,!?(80-$L(EXHD)\2),EXHD,! F LNE=1:1:80 W "="
  K LNE S:EXHD["AGENT ORANGE" DVBCAO=1 I EXHD'["AGENT ORANGE" K DVBCAO
  D SSNOUT^DVBCUTIL
- W !!?2,"Name: ",PNAM,?56,"SSN: ",DVBCSSNO,!?51,"C-Number: ",CNUM,!?56,"DOB: " S Y=DOB X XDD W Y,!?2,"Address: ",ADR1,! W:ADR2]"" ?11,ADR2,! W:ADR3]"" ?11,ADR3,!!
+ ;CAPRI-28689 JCS 08/25/2026 start
+ W !!?2,"Name: ",PNAM
+ I '+$G(DVBSSNR) W ?56,"SSN: ",DVBCSSNO,!?51,"C-Number: ",CNUM
+ E  W ?56,"ICN: ",$G(DVBICN),!?51,"C-Number: ",$S(CNUM=SSN:"Redacted SSN",1:CNUM)
+ W !?56,"DOB: " S Y=DOB X XDD W Y,!?2,"Address: ",ADR1,! W:ADR2]"" ?11,ADR2,! W:ADR3]"" ?11,ADR3,!!
+ ;CAPRI-28689 JCS 08/25/2026 end
  K DVBCSSNO
  W !?2,"City,State,Zip+4: ",?48,"Res Phone: ",HOMPHON,!?5,CITY,"  ",STATE,"  ",ZIP,?48,"Bus Phone: ",BUSPHON,!
  W !,"Entered active service: " S Y=EOD X XDD S:Y="" Y="Not specified" W Y,?40,"Last rating exam date: ",LREXMDT,! S Y=RAD X XDD S:Y="" Y="Not specified" W "Released active service: " W Y,!!,"Priority of exam: ",PRIO,!

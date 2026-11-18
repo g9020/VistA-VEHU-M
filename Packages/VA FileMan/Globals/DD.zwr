@@ -380964,7 +380964,7 @@ ZWR
 ^DD(350,0,"DDA")="N"
 ^DD(350,0,"DIK")="IBXA"
 ^DD(350,0,"DIKOLD")="IBXA"
-^DD(350,0,"DT")=3230311
+^DD(350,0,"DT")=3261118
 ^DD(350,0,"IX","ABIL",350,.11)=""
 ^DD(350,0,"IX","AC",350,.05)=""
 ^DD(350,0,"IX","ACT",350,.05)=""
@@ -381011,7 +381011,7 @@ ZWR
 ^DD(350,0,"DDA")="N"
 ^DD(350,0,"DIK")="IBXA"
 ^DD(350,0,"DIKOLD")="IBXA"
-^DD(350,0,"DT")=3230311
+^DD(350,0,"DT")=3261118
 ^DD(350,0,"IX","ABIL",350,.11)=""
 ^DD(350,0,"IX","AC",350,.05)=""
 ^DD(350,0,"IX","ACT",350,.05)=""
@@ -381506,10 +381506,11 @@ ZWR
 ^DD(350,13,21,2,0)="caused an update to this entry in this file."
 ^DD(350,13,"DT")=2910205
 ^DD(350,14,0)="DATE LAST UPDATED^D^^1;4^S %DT=""ESTXR"" D ^%DT S X=Y K:Y<1 X"
+^DD(350,14,1,0)="^.1^^0"
 ^DD(350,14,5,1,0)="350^.05^3"
 ^DD(350,14,21,0)="^^1^1^2910301^"
 ^DD(350,14,21,1,0)="This is the date/time that this entry was last updated."
-^DD(350,14,"DT")=2910205
+^DD(350,14,"DT")=3260804
 ^DD(350,15,0)="CHAMPVA ADM DATE^D^^1;5^S %DT=""EX"" D ^%DT S X=Y K:Y<1 X"
 ^DD(350,15,1,0)="^.1"
 ^DD(350,15,1,1,0)="350^ACVA1^MUMPS"
@@ -424928,8 +424929,8 @@ ZWR
 ^DD(364.8,"IX",.02)=""
 ^DD(364.8,"RQ",.01)=""
 ^DD(364.8,"RQ",.04)=""
-^DD(364.9,0)="FIELD^^7^43"
-^DD(364.9,0,"DT")=3260521
+^DD(364.9,0)="FIELD^^7^45"
+^DD(364.9,0,"DT")=3261118
 ^DD(364.9,0,"ID",.15)="W ""   "",$P(^(0),U,15)"
 ^DD(364.9,0,"ID",2.02)="S %I=Y,Y=$S('$D(^(2)):"""",$D(^DGCR(399,+$P(^(2),U,2),0))#2:$P(^(0),U,1),1:""""),C=$P(^DD(399,.01,0),U,2) D Y^DIQ:Y]"""" W ""   "",Y,@(""$E(""_DIC_""%I,0),0)"") S Y=%I K %I"
 ^DD(364.9,0,"ID","W.11")="W ""   "",$E($P(^(0),U,11),6,9)"
@@ -424946,7 +424947,7 @@ ZWR
 ^DD(364.9,0,"NM","ACC X12 ENCOUNTERS")=""
 ^DD(364.9,0,"VR")="2.0"
 ^DD(364.9,0,"VRPK")="IB"
-^DD(364.9,0,"DT")=3260521
+^DD(364.9,0,"DT")=3261118
 ^DD(364.9,0,"ID",.15)="W ""   "",$P(^(0),U,15)"
 ^DD(364.9,0,"ID",2.02)="S %I=Y,Y=$S('$D(^(2)):"""",$D(^DGCR(399,+$P(^(2),U,2),0))#2:$P(^(0),U,1),1:""""),C=$P(^DD(399,.01,0),U,2) D Y^DIQ:Y]"""" W ""   "",Y,@(""$E(""_DIC_""%I,0),0)"") S Y=%I K %I"
 ^DD(364.9,0,"ID","W.11")="W ""   "",$E($P(^(0),U,11),6,9)"
@@ -425347,6 +425348,28 @@ ZWR
 ^DD(364.9,.31,21,3,0)="set to 'Yes' in order for the encounter to be billed.  Otherwise, the "
 ^DD(364.9,.31,21,4,0)="value should be 'No'."
 ^DD(364.9,.31,"DT")=3260226
+^DD(364.9,.32,0)="LAST BI EXTRACT ^D^^0;32^S %DT=""ESTXR"" D ^%DT S X=Y K:3250101>X X"
+^DD(364.9,.32,3)="Enter the date/time of the last BI extract."
+^DD(364.9,.32,21,0)="^^4^4^3260806^"
+^DD(364.9,.32,21,1,0)="This is the last time the encounter information was extracted for the "
+^DD(364.9,.32,21,2,0)="Business Intelligence (BI) report.  This is to prevent the encounter"
+^DD(364.9,.32,21,3,0)="information from being sent more than once during normal business hours as"
+^DD(364.9,.32,21,4,0)="an encounter can continually be worked on throughout the day."
+^DD(364.9,.32,23,0)="^^3^3^3260806^"
+^DD(364.9,.32,23,1,0)="This field is not intended for end user entering or editing. It will only "
+^DD(364.9,.32,23,2,0)="be populated by the remote procedure that is updating an external SQL "
+^DD(364.9,.32,23,3,0)="database for Power BI reporting."
+^DD(364.9,.32,"DT")=3260806
+^DD(364.9,.33,0)="SERVICE DATE END^D^^0;33^S %DT=""EX"" D ^%DT S X=Y K:X<1 X"
+^DD(364.9,.33,3)="Enter the end date of service for this encounter."
+^DD(364.9,.33,21,0)="^^2^2^3260806^"
+^DD(364.9,.33,21,1,0)="This is the first service line's end date of service found in the "
+^DD(364.9,.33,21,2,0)="community care X12 837 claim encounter data."
+^DD(364.9,.33,23,0)="^^3^3^3260806^"
+^DD(364.9,.33,23,1,0)="This field is not intended for end user entering or editing. It will only "
+^DD(364.9,.33,23,2,0)="be populated by the remote procedure that is handling the incoming"
+^DD(364.9,.33,23,3,0)="automated community care X12 837 encounters VistA receives from Payer EDI."
+^DD(364.9,.33,"DT")=3260806
 ^DD(364.9,1.01,0)="SEGMENT^364.9001A^^1;0"
 ^DD(364.9,1.01,21,0)="^^2^2^3241219^"
 ^DD(364.9,1.01,21,1,0)="These are the original X12 segments received in the community care X12 "
@@ -425506,6 +425529,7 @@ ZWR
 ^DD(364.9,"B","IN-PATIENT/OUT-PATIENT",.05)=""
 ^DD(364.9,"B","INITIAL ASSIGNED GROUP",3.02)=""
 ^DD(364.9,"B","INITIAL REASON NOT AUTOBILLED",7)=""
+^DD(364.9,"B","LAST BI EXTRACT ",.32)=""
 ^DD(364.9,"B","PAID AMOUNT",.27)=""
 ^DD(364.9,"B","PATIENT",2.01)=""
 ^DD(364.9,"B","PATIENT DOB",.1)=""
@@ -425526,6 +425550,7 @@ ZWR
 ^DD(364.9,"B","SECONDARY INS",.18)=""
 ^DD(364.9,"B","SEGMENT",1.01)=""
 ^DD(364.9,"B","SERVICE DATE",.12)=""
+^DD(364.9,"B","SERVICE DATE END",.33)=""
 ^DD(364.9,"B","SERVICE FACILITY",.25)=""
 ^DD(364.9,"B","SERVICE FACILITY NPI",.26)=""
 ^DD(364.9,"B","SERVICE LINE NUMBER",6)=""
@@ -425565,6 +425590,8 @@ ZWR
 ^DD(364.9,"GL",0,29,.29)=""
 ^DD(364.9,"GL",0,30,.3)=""
 ^DD(364.9,"GL",0,31,.31)=""
+^DD(364.9,"GL",0,32,.32)=""
+^DD(364.9,"GL",0,33,.33)=""
 ^DD(364.9,"GL",1,0,1.01)=""
 ^DD(364.9,"GL",2,1,2.01)=""
 ^DD(364.9,"GL",2,2,2.02)=""
@@ -425869,12 +425896,12 @@ ZWR
 ^DD(364.9255,"B","ASSIGNED TO GROUP",.01)=""
 ^DD(364.9255,"GL",0,1,.01)=""
 ^DD(364.9255,"IX",.01)=""
-^DD(364.94,0)="PREVIOUS ACTIVITY SUB-FIELD^^.06^7"
-^DD(364.94,0,"DT")=3250623
+^DD(364.94,0)="PREVIOUS ACTIVITY SUB-FIELD^^.06^8"
+^DD(364.94,0,"DT")=3261118
 ^DD(364.94,0,"IX","B",364.94,.01)=""
 ^DD(364.94,0,"NM","PREVIOUS ACTIVITY")=""
 ^DD(364.94,0,"UP")=364.9
-^DD(364.94,0,"DT")=3250623
+^DD(364.94,0,"DT")=3261118
 ^DD(364.94,0,"IX","B",364.94,.01)=""
 ^DD(364.94,0,"NM","PREVIOUS ACTIVITY")=""
 ^DD(364.94,0,"UP")=364.9
@@ -425954,6 +425981,17 @@ ZWR
 ^DD(364.94,.06,23,2,0)="entering the activity since the pointer will point to the wrong person at "
 ^DD(364.94,.06,23,3,0)="the receiving site."
 ^DD(364.94,.06,"DT")=3241219
+^DD(364.94,.07,0)="PREVIOUS ERRORS^FJ50X^^11;1^K:$TR(X,""0123456789,"")]""""!($L(X)>50!($L(X)<1)) X"
+^DD(364.94,.07,3)="Enter list of the error codes separated by commas."
+^DD(364.94,.07,21,0)="^^2^2^3260810^"
+^DD(364.94,.07,21,1,0)="This field contains a comma separated list of all the error codes before "
+^DD(364.94,.07,21,2,0)="the user performed an action on an encounter."
+^DD(364.94,.07,23,0)="^^4^4^3260810^^^^"
+^DD(364.94,.07,23,1,0)="This field is not intended for end user entering or editing. It will only"
+^DD(364.94,.07,23,2,0)="be populated by the system when a user acts upon an encounter on the ACC "
+^DD(364.94,.07,23,3,0)="worklist.  This field will contain the error codes prior to the action "
+^DD(364.94,.07,23,4,0)="performed."
+^DD(364.94,.07,"DT")=3260810
 ^DD(364.94,10,0)="PREVIOUS ACTIVITY COMMENTS^364.9401^^10;0"
 ^DD(364.94,10,21,0)="^^3^3^3260126^^^^"
 ^DD(364.94,10,21,1,0)="Comments entered during reassignment of this claim."
@@ -425966,6 +426004,7 @@ ZWR
 ^DD(364.94,"B","ENTERED BY",.02)=""
 ^DD(364.94,"B","ENTERED BY (FT)",.06)=""
 ^DD(364.94,"B","PREVIOUS ACTIVITY COMMENTS",10)=""
+^DD(364.94,"B","PREVIOUS ERRORS",.07)=""
 ^DD(364.94,"B","REASSIGNED TO GROUP",.05)=""
 ^DD(364.94,"GL",0,1,.01)=""
 ^DD(364.94,"GL",0,2,.02)=""
@@ -425974,6 +426013,7 @@ ZWR
 ^DD(364.94,"GL",0,5,.05)=""
 ^DD(364.94,"GL",0,6,.06)=""
 ^DD(364.94,"GL",10,0,10)=""
+^DD(364.94,"GL",11,1,.07)=""
 ^DD(364.94,"IX",.01)=""
 ^DD(364.94,"IX",.05)=""
 ^DD(364.94,"RQ",.02)=""
@@ -426251,13 +426291,13 @@ ZWR
 ^DD(364.99,"IX",.02)=""
 ^DD(364.99,"IX",.03)=""
 ^DD(364.99,"RQ",.01)=""
-^DD(364.991,0)="FIELD^^.1^2"
-^DD(364.991,0,"DT")=3260521
+^DD(364.991,0)="FIELD^^.1^3"
+^DD(364.991,0,"DT")=3261118
 ^DD(364.991,0,"IX","B",364.991,.01)=""
 ^DD(364.991,0,"NM","IB TAS PARAMETERS")=""
 ^DD(364.991,0,"VR")="2.0"
 ^DD(364.991,0,"VRPK")="IB"
-^DD(364.991,0,"DT")=3260521
+^DD(364.991,0,"DT")=3261118
 ^DD(364.991,0,"IX","B",364.991,.01)=""
 ^DD(364.991,0,"NM","IB TAS PARAMETERS")=""
 ^DD(364.991,0,"VR")="2.0"
@@ -426275,6 +426315,15 @@ ZWR
 ^DD(364.991,.01,21,4,0)="configuration parameters used by eBilling to be updated without the need"
 ^DD(364.991,.01,21,5,0)="for a VistA patch."
 ^DD(364.991,.01,"DT")=3250210
+^DD(364.991,.02,0)="DESCRIPTION^FJ200^^0;2^K:$L(X)>200!($L(X)<3) X"
+^DD(364.991,.02,3)="Enter a brief description of what this parameter controls."
+^DD(364.991,.02,21,0)="^^2^2^3260806^"
+^DD(364.991,.02,21,1,0)="This is a description for what the parameter entry controls - help a "
+^DD(364.991,.02,21,2,0)="future developer."
+^DD(364.991,.02,23,0)="^^2^2^3260810^"
+^DD(364.991,.02,23,1,0)="Describe what this parameter controls, where it is used, etc. Anything to"
+^DD(364.991,.02,23,2,0)="help with future development is appreciated."
+^DD(364.991,.02,"DT")=3260810
 ^DD(364.991,.1,0)="VALUE^FJ1025^^1;E1,1025^K:$L(X)>1025!($L(X)<1) X"
 ^DD(364.991,.1,3)="Enter the value for this parameter. "
 ^DD(364.991,.1,21,0)="^^5^5^3250210^"
@@ -426284,9 +426333,11 @@ ZWR
 ^DD(364.991,.1,21,4,0)="configuration parameters used by eBilling to be updated without the need"
 ^DD(364.991,.1,21,5,0)="for a VistA patch."
 ^DD(364.991,.1,"DT")=3250210
+^DD(364.991,"B","DESCRIPTION",.02)=""
 ^DD(364.991,"B","PARAMETER",.01)=""
 ^DD(364.991,"B","VALUE",.1)=""
 ^DD(364.991,"GL",0,1,.01)=""
+^DD(364.991,"GL",0,2,.02)=""
 ^DD(364.991,"GL",1,"E1,1025",.1)=""
 ^DD(364.991,"IX",.01)=""
 ^DD(364.991,"RQ",.01)=""
@@ -442461,13 +442512,13 @@ ZWR
 ^DD(391.91,"IX",.02)=""
 ^DD(391.91,"RQ",.01)=""
 ^DD(391.91,"RQ",.02)=""
-^DD(391.919,0)="FIELD^^.02^2"
-^DD(391.919,0,"DT")=3200414
+^DD(391.919,0)="FIELD^^.02^3"
+^DD(391.919,0,"DT")=3261118
 ^DD(391.919,0,"IX","B",391.919,.01)=""
 ^DD(391.919,0,"NM","EHRM MIGRATED FACILITIES")=""
 ^DD(391.919,0,"VR")=5.3
 ^DD(391.919,0,"VRPK")="DG"
-^DD(391.919,0,"DT")=3200414
+^DD(391.919,0,"DT")=3261118
 ^DD(391.919,0,"IX","B",391.919,.01)=""
 ^DD(391.919,0,"NM","EHRM MIGRATED FACILITIES")=""
 ^DD(391.919,0,"VR")=5.3
@@ -442489,10 +442540,18 @@ ZWR
 ^DD(391.919,.02,21,1,0)="The CERNER ENABLED? field indicates whether the CERNER application has "
 ^DD(391.919,.02,21,2,0)="been installed/implemented at the site or not."
 ^DD(391.919,.02,"DT")=3190329
+^DD(391.919,.03,0)="CERNER CONVERSION DATE^D^^0;3^S %DT=""EX"" D ^%DT S X=Y K:Y<1 X"
+^DD(391.919,.03,3)="Enter the date when the facility transitioned to CERNER."
+^DD(391.919,.03,21,0)="^^2^2^3260810^"
+^DD(391.919,.03,21,1,0)="The date indicates when the facility made the transition over to the "
+^DD(391.919,.03,21,2,0)="Oracle Health Millennium (CERNER) system."
+^DD(391.919,.03,"DT")=3260810
+^DD(391.919,"B","CERNER CONVERSION DATE",.03)=""
 ^DD(391.919,"B","CERNER ENABLED?",.02)=""
 ^DD(391.919,"B","INSTITUTION",.01)=""
 ^DD(391.919,"GL",0,1,.01)=""
 ^DD(391.919,"GL",0,2,.02)=""
+^DD(391.919,"GL",0,3,.03)=""
 ^DD(391.919,"IX",.01)=""
 ^DD(391.919,"RQ",.01)=""
 ^DD(391.92,0)="FIELD^^.06^6"
@@ -484152,9 +484211,9 @@ ZWR
 ^DD(409.855,.01,"DT")=3220422
 ^DD(409.855,"B","PATIENT COMMENTS",.01)=""
 ^DD(409.855,"GL",0,1,.01)=""
-^DD(409.86,0)="FIELD^^2.3^8"
+^DD(409.86,0)="FIELD^^102^11"
 ^DD(409.86,0,"DDA")="N"
-^DD(409.86,0,"DT")=3260923
+^DD(409.86,0,"DT")=3261118
 ^DD(409.86,0,"ID",1)="S %I=Y,Y=$S('$D(^(0)):"""",$D(^SC(+$P(^(0),U,2),0))#2:$P(^(0),U,1),1:""""),C=$P(^DD(44,.01,0),U,2) D Y^DIQ:Y]"""" W ""   "",Y,@(""$E(""_DIC_""%I,0),0)"") S Y=%I K %I"
 ^DD(409.86,0,"ID",2.1)="W ""   "",@(""$P($P($C(59)_$S($D(^DD(409.86,2.1,0)):$P(^(0),U,3),1:0)_$E(""_DIC_""Y,0),0),$C(59)_$P(^(0),U,4)_"""":"""",2),$C(59),1)"")"
 ^DD(409.86,0,"ID","W1.1")="S %I=Y,Y=$S('$D(^(0)):"""",$D(^DIC(40.7,+$P(^(0),U,6),0))#2:$P(^(0),U,1),1:""""),C=$P(^DD(40.7,.01,0),U,2) D Y^DIQ:Y]"""" W ""   "",Y,@(""$E(""_DIC_""%I,0),0)"") S Y=%I K %I"
@@ -484165,7 +484224,7 @@ ZWR
 ^DD(409.86,0,"VR")=5.3
 ^DD(409.86,0,"VRPK")="SD"
 ^DD(409.86,0,"DDA")="N"
-^DD(409.86,0,"DT")=3260923
+^DD(409.86,0,"DT")=3261118
 ^DD(409.86,0,"ID",1)="S %I=Y,Y=$S('$D(^(0)):"""",$D(^SC(+$P(^(0),U,2),0))#2:$P(^(0),U,1),1:""""),C=$P(^DD(44,.01,0),U,2) D Y^DIQ:Y]"""" W ""   "",Y,@(""$E(""_DIC_""%I,0),0)"") S Y=%I K %I"
 ^DD(409.86,0,"ID",2.1)="W ""   "",@(""$P($P($C(59)_$S($D(^DD(409.86,2.1,0)):$P(^(0),U,3),1:0)_$E(""_DIC_""Y,0),0),$C(59)_$P(^(0),U,4)_"""":"""",2),$C(59),1)"")"
 ^DD(409.86,0,"ID","W1.1")="S %I=Y,Y=$S('$D(^(0)):"""",$D(^DIC(40.7,+$P(^(0),U,6),0))#2:$P(^(0),U,1),1:""""),C=$P(^DD(40.7,.01,0),U,2) D Y^DIQ:Y]"""" W ""   "",Y,@(""$E(""_DIC_""%I,0),0)"") S Y=%I K %I"
@@ -484249,13 +484308,40 @@ ZWR
 ^DD(409.86,2.3,"V","P","C",2)=""
 ^DD(409.86,2.3,"V","P","R",3)=""
 ^DD(409.86,3,0)="DATE/TIME of CONTACT^409.863D^^1;0"
-^DD(409.86,3,21,0)="^.001^1^1^3220317^^^^"
+^DD(409.86,3,21,0)="^.001^1^1^3260618^^^^"
 ^DD(409.86,3,21,1,0)="This is the DATE/TIME multiple of the contact."
-^DD(409.86,3,23,0)="^.001^2^2^3220317^^^"
+^DD(409.86,3,23,0)="^.001^2^2^3260618^^^^"
 ^DD(409.86,3,23,1,0)="DATE/TIME of CONTACT multiple tracks the number of contacts for this "
 ^DD(409.86,3,23,2,0)="patient."
+^DD(409.86,100,0)="EAS TRACKING NUMBER^FJ40a^^4;1^K:$L(X)>40!($L(X)<1) X"
+^DD(409.86,100,3)="Enter the EAS tracking number associated with the user."
+^DD(409.86,100,21,0)="^^4^4^3260917^"
+^DD(409.86,100,21,1,0)="The EAS tracking number originates from the "
+^DD(409.86,100,21,2,0)="Enterprise Appointment Scheduling system. This "
+^DD(409.86,100,21,3,0)="number allows actions performed by a proxy user"
+^DD(409.86,100,21,4,0)="to be traceable back to the end user."
+^DD(409.86,100,"AUDIT")="y"
+^DD(409.86,100,"DT")=3260917
+^DD(409.86,101,0)="EAS RPC^FJ40a^^4;2^K:$L(X)>40!($L(X)<1) X"
+^DD(409.86,101,3)="Enter the EAS RPC that was run to create or update the record."
+^DD(409.86,101,21,0)="^^1^1^3260917^"
+^DD(409.86,101,21,1,0)="The EAS RPC denotes the RPC that was run to create or update the record. "
+^DD(409.86,101,"AUDIT")="y"
+^DD(409.86,101,"DT")=3260917
+^DD(409.86,102,0)="EAS APPID^FJ40a^^4;3^K:$L(X)>40!($L(X)<1) X"
+^DD(409.86,102,3)="Enter the API ID that calls the RPC."
+^DD(409.86,102,21,0)="^^1^1^3260917^"
+^DD(409.86,102,21,1,0)="The EAS APPID denotes the API ID that called the RPC from Acheron."
+^DD(409.86,102,"AUDIT")="y"
+^DD(409.86,102,"DT")=3260917
+^DD(409.86,"AUDIT",100)=""
+^DD(409.86,"AUDIT",101)=""
+^DD(409.86,"AUDIT",102)=""
 ^DD(409.86,"B","CLINIC",1)=""
 ^DD(409.86,"B","DATE/TIME of CONTACT",3)=""
+^DD(409.86,"B","EAS APPID",102)=""
+^DD(409.86,"B","EAS RPC",101)=""
+^DD(409.86,"B","EAS TRACKING NUMBER",100)=""
 ^DD(409.86,"B","MAIN SEQUENCE",2.2)=""
 ^DD(409.86,"B","PATIENT",.01)=""
 ^DD(409.86,"B","PREFERRED DATE",2)=""
@@ -484270,16 +484356,19 @@ ZWR
 ^DD(409.86,"GL",0,6,1.1)=""
 ^DD(409.86,"GL",0,7,2.3)=""
 ^DD(409.86,"GL",1,0,3)=""
+^DD(409.86,"GL",4,1,100)=""
+^DD(409.86,"GL",4,2,101)=""
+^DD(409.86,"GL",4,3,102)=""
 ^DD(409.86,"IX",.01)=""
 ^DD(409.86,"RQ",.01)=""
 ^DD(409.86,"RQ",2.1)=""
 ^DD(409.86,"SB",409.863,3)=""
-^DD(409.863,0)="DATE/TIME of CONTACT SUB-FIELD^^6^10"
-^DD(409.863,0,"DT")=3260923
+^DD(409.863,0)="DATE/TIME of CONTACT SUB-FIELD^^102^10"
+^DD(409.863,0,"DT")=3260806
 ^DD(409.863,0,"IX","B",409.863,.01)=""
 ^DD(409.863,0,"NM","DATE/TIME of CONTACT")=""
 ^DD(409.863,0,"UP")=409.86
-^DD(409.863,0,"DT")=3260923
+^DD(409.863,0,"DT")=3260806
 ^DD(409.863,0,"IX","B",409.863,.01)=""
 ^DD(409.863,0,"NM","DATE/TIME of CONTACT")=""
 ^DD(409.863,0,"UP")=409.86

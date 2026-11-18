@@ -1,5 +1,5 @@
 VAFCCRNR ;BIR/JFW-VAFC EHRM MIGRATED FACILITIES FILE (#391.919) Utilities ;2/22/22  13:55
- ;;5.3;Registration;**981,1050,1071**;Aug 13, 1993;Build 4
+ ;;5.3;Registration;**981,1050,1071,1169**;Aug 13, 1993;Build 3
  ;
  ;Story 961754 (jfw) - Support processes where there is a need to know
  ;                     which facilities have migrated to CERNER.
@@ -7,7 +7,7 @@ VAFCCRNR ;BIR/JFW-VAFC EHRM MIGRATED FACILITIES FILE (#391.919) Utilities ;2/22/
  Q
  ;
  ;Input: VAFCARY - Array of Station #'s migrated to CERNER (*Required by Ref.)
- ;                 ie. VAFCARY(<Station#>)=""
+ ;                 ie. VAFCARY(<Station#>)=<Date Converted>
  ;       VAFCRTN - 1 upon processing completed (*Required by Ref.)
  ;                 Additional Error Info - VAFCRTN(<#>)=Station# ^ Error Code ^ Error Message
 UPDT(VAFCARY,VAFCRTN) ;Add/Update EHRM MIGRATED FACILITIES (#391.919) records
@@ -19,27 +19,34 @@ UPDT(VAFCARY,VAFCRTN) ;Add/Update EHRM MIGRATED FACILITIES (#391.919) records
  ..S:(VAFCRSLT'=1) VAFCRTN(VAFCSN)=VAFCRSLT
  ;Add/Update Facility entries that have migrated to CERNER if applicable
  S VAFCSN=0 F  S VAFCSN=$O(VAFCARY(VAFCSN)) Q:'+VAFCSN  D
- .D:('($D(^DGCN(391.919,"ACRNR",VAFCSN))))
- ..S VAFCRSLT=$$ONCRNR($$IEN^XUAF4(VAFCSN))
- ..S:(VAFCRSLT'=1) VAFCRTN(VAFCSN)=VAFCSN_"^"_VAFCRSLT
- S VAFCRTN=1
+ .;**1169, Story VAMPI-36826 (jfw) - Add Date Converted from Array as PARAM
+ .S VAFCRSLT=$$ONCRNR(VAFCSN,$G(VAFCARY(VAFCSN)))
+ .S:(VAFCRSLT'=1) VAFCRTN(VAFCSN)=VAFCSN_"^"_VAFCRSLT
+ S VAFCRTN=$S($D(VAFCRTN):"",1:1)
  Q
  ;
- ;Input: VAFCSIEN - IEN of the Facility to Add/Update
+ ;;**1169, Story VAMPI-36826 (jfw) - Update API for Date Converted
+ ;Input: VAFCSTN  - Station # of the Facility to Add/Update
+ ;       VAFCDCNV - Date Site Converted
  ;Output: 1 if Successful or ErrorCode ^ Error Message
-ONCRNR(VAFCSIEN) ;Update EHRM MIGRATED FACILITIES (#391.919) entry to show site migrated to CERNER
- N VAFCFDA,VAFCEMSG,VAFCEXST,VAFCFIEN
+ONCRNR(VAFCSTN,VAFCDCNV) ;Update EHRM MIGRATED FACILITIES (#391.919) entry to show site migrated to CERNER
+ N VAFCFDA,VAFCEMSG,VAFCEXST,VAFCFIEN,VAFCSIEN
+ S VAFCSIEN=$$IEN^XUAF4(VAFCSTN)
  Q:(VAFCSIEN="") "^IEN for Station Number is NOT known!"
+ ;Quit if Already CRNR Enabled and Date Converted hasn't changed
+ Q:($D(^DGCN(391.919,"ACRNR",VAFCSTN))&(VAFCDCNV=$$GET1^DIQ(391.919,VAFCSIEN_",",.03,"I"))) 1
  S VAFCEXST=$D(^DGCN(391.919,"B",VAFCSIEN))
  ;Add new facility entry to the file
  D:('VAFCEXST)
  .S VAFCFDA(391.919,"+1,",.01)=VAFCSIEN
  .S VAFCFDA(391.919,"+1,",.02)=1
+ .S VAFCFDA(391.919,"+1,",.03)=VAFCDCNV
  .S VAFCFIEN(1)=VAFCSIEN  ;.01 is DINUMED to Site IEN.
  .D UPDATE^DIE("","VAFCFDA","VAFCFIEN","VAFCEMSG")
  ;Updating existing facility entry in the file
  D:(VAFCEXST)
  .S VAFCFDA(391.919,VAFCSIEN_",",.02)=1
+ .S VAFCFDA(391.919,VAFCSIEN_",",.03)=VAFCDCNV
  .D FILE^DIE("K","VAFCFDA","VAFCEMSG")
  Q $S('$D(VAFCEMSG):1,1:$G(VAFCEMSG("DIERR",1))_"^"_$G(VAFCEMSG("DIERR",1,"TEXT",1)))
  ;
@@ -49,18 +56,25 @@ OFFCRNR(VAFCSIEN) ;Set CERNER ENABLED? field to NO for Site
  N VAFCFDA,VAFCEMSG
  Q:(VAFCSIEN="") "^IEN for Station Number is NOT known!"
  S VAFCFDA(391.919,VAFCSIEN_",",.02)=0
+ S VAFCFDA(391.919,VAFCSIEN_",",.03)="@"  ;**1169, Story VAMPI-36826 (jfw)
  D FILE^DIE("K","VAFCFDA","VAFCEMSG")
  Q $S('$D(VAFCEMSG):1,1:$G(VAFCEMSG("DIERR",1))_"^"_$G(VAFCEMSG("DIERR",1,"TEXT",1)))
  ;
-CRNRSITE(VAFCSTNUM) ;is site cerner enabled ;**1050, VAMPI-10038 (dri)
+ ;**1169, Story VAMPI-36826 (jfw) - Add Date Site Converted logic, returned if VAFCDCNV is 1
+CRNRSITE(VAFCSTNUM,VAFCDCNV) ;is site cerner enabled ;**1050, VAMPI-10038 (dri)
  ;Input:
- ;  VAFCSTNUM - station number to check
+ ;  VAFCSTNUM - station number to check (*Required)
+ ;  VAFCDCNV - *Optional : Set to 1 if need Date Converted returned
  ;
  ;Output;
  ;  0 - not cerner enabled
  ;  1 - cerner enabled
+ ;   or
+ ;  1^<Date Converted> - cerner enabled (Date requested)
  ;
- I $G(VAFCSTNUM)'="",$O(^DGCN(391.919,"ACRNR",VAFCSTNUM,0)) Q 1
+ N VAFCDTC
+ S:($G(VAFCSTNUM)'="") VAFCDTC=$$GET1^DIQ(391.919,$$IEN^XUAF4(VAFCSTNUM)_",",.03,"I")
+ I $G(VAFCSTNUM)'="",$O(^DGCN(391.919,"ACRNR",VAFCSTNUM,0)) Q $S(+$G(VAFCDCNV):"1^"_VAFCDTC,1:1)
  Q 0
  ;
 GCRNSITE() ;Return the CERNER Station Number configured for this VistA Instance

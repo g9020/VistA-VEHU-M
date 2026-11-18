@@ -1,5 +1,5 @@
-IBECECQ1 ;BSL/DVA-BILLING - SEND/RECEIVE QRY & DSR HL7 messages FOR PATIENT ACCUMULATOR INTERFACE ; 10/11/23 7:41am
- ;;2.0;INTEGRATED BILLING;**704,769**;21-MAR-94;Build 42
+IBECECQ1 ;BSL/DVA-BILLING - SEND/RECEIVE QRY & DSR HL7 messages FOR PATIENT ACCUMULATOR INTERFACE ; Sep 10, 2025@13:44:12
+ ;;2.0;INTEGRATED BILLING;**704,769,834**;21-MAR-94;Build 1
  ;Per VA Directive 6402, this routine should not be modified.
  ;
  ; Reference to $$STARTMSG^HLOPRS,$$NEXTSEG^HLOPRS,$$GET^HLOPRS,$$MSGID^HLOPRS in ICR #4718
@@ -92,6 +92,11 @@ EN(DFN) ;OUTGOING QRY  ENTRY POINT
  ; Retrieve Admission and Discharge dates from the PTF file
  ;
  D INPT^IBECECX1(DFN)                 ;Get admit/discharge data
+ ;
+ ;  Suppress sending QRY message if admission date is null, i.e., outpatient encounter.  wtc p834 9/10/25
+ ;
+ I +$G(IBADMIT)=0 Q  ;
+ ;
  I $G(IBADM1),'$G(IB351IEN) S IB351IEN=$$GETIEN^IBECECX1(DFN,IBADM1)
  S IBICN=$$ICN^IBARXMU(DFN)
  I +IBICN<1 S IBERROR="NO PATIENT ICN FOUND",IBERR=1 Q  ;quit if unable to find ICN

@@ -1,7 +1,8 @@
 SDHL7APU ;MS/TG,PH - TMP HL7 Routine;OCT 16, 2018
- ;;5.3;Scheduling;**704,714,773,780,798,810,859,863,879**;Aug 13, 1993;Build 31
+ ;;5.3;Scheduling;**704,714,773,780,798,810,859,863,879,938**;Aug 13, 1993;Build 13
  ;  Integration Agreements:
  ;
+ ;938 - add more robust email address algorithm to find user DUZ
  Q
  ;
  ;Helper routine to process SIU^S12 messages from the "TMP VISTA" Subscriber protocol
@@ -32,9 +33,10 @@ SCH(SCH,INP,MSGARY) ;
  S:$G(TM)'="" SDECSTART=$P(TM,":",1,2)_":00.000Z"
  ;S INP(11)=$G(SDDDT)
  S SDREQBY=$G(SCH(16,1,1))
- N SCHEMAIL I $G(SCH(13,1,4))'="" D
- .S SCHEMAIL=$$LOW^XLFSTR(SCH(13,1,4)),(DUZ,MSGARY("DUZ"))=$O(^VA(200,"ADUPN",$G(SCHEMAIL),""))
- S:$G(DUZ)'>0 (DUZ,MSGARY("DUZ"))=.5
+ ; Find user by their email address. This email find assumes the email in file 200 is either All Lower or All Upper case.
+ ; 99% of emails viewed in preprod were first.last@domain.ext, so will not code for the 1% of time the addresses are last.first@domain.ext
+ N SCHEMAIL S SCHEMAIL=$G(SCH(13,1,4)) S (DUZ,MSGARY("DUZ"))=$$GETUSERDUZ(SCHEMAIL)  ;938
+ ;
  N SDTYP S SDTYP=$G(SCH(6,1,4))    ;consistent location for appt type
  I $G(SDTYP)="R" D
  .S (RTCID,SDCHILD)=$G(SCH(7,1,1)),SDPARENT=$G(SCH(24,1,1))
@@ -45,6 +47,23 @@ SCH(SCH,INP,MSGARY) ;
  S:$G(SDTYP)="" SDTYP="A",SDAPTYP="A|"
  S:$G(SDTYP)="A" SDTYP="A",SDAPTYP="A|"
  Q
+ ;
+GETUSERDUZ(EML) ;Get user DUZ from email passed in, else default to .5 - Postmaster  ;938
+ ; check email "as is",
+ ;  else check email for all lower case, 
+ ;  else check email for all lower without a MI and translate out all spaces,
+ ;  else check email for all upper case,
+ ;  else check email for all upper case without a MI and translate out all spaces,
+ ;  else default of .5
+ I EML="" Q .5  ;is null, so default to postmaster
+ N DZ,EM
+ S DZ=$O(^VA(200,"ADUPN",$G(EML),"")) Q:DZ DZ                                                 ;email as is found
+ S EM=$$LOW^XLFSTR(EML),DZ=$O(^VA(200,"ADUPN",$G(EM),"")) Q:DZ DZ                             ;all lower case found
+ I $L(EM," ")>1!($L(EM,"_">1)) S EM=$$LESSMI^SDHLAPT2(EM) S DZ=$O(^VA(200,"ADUPN",$G(EM),"")) Q:DZ DZ    ;else without MI & spaces found
+ S EM=$$UP^XLFSTR(EML),DZ=$O(^VA(200,"ADUPN",$G(EM),"")) Q:DZ DZ                              ;all upper case found
+ I $L(EM," ")>1!($L(EM,"_">1)) S EM=$$LESSMI^SDHLAPT2(EM) S DZ=$O(^VA(200,"ADUPN",$G(EM),"")) Q:DZ DZ    ;else without MI & spaces found
+ S:'DZ DZ=.5                                                                                  ;email invalid, set to .5
+ Q DZ
  ;
 SCHNTE(SCHNTE,INP,MSGARY) ; 
  S SDECNOTE=$G(SCHNTE(3))

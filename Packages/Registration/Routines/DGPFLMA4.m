@@ -1,5 +1,5 @@
 DGPFLMA4 ;ALB/KCL - PRF ASSIGNMENT LM PROTOCOL ACTIONS CONT. ; 10/18/06 9:41am
- ;;5.3;Registration;**425,554,650,951,1113**;Aug 13, 1993;Build 10
+ ;;5.3;Registration;**425,554,650,951,1113,1156**;Aug 13, 1993;Build 4
  ;
  ;no direct entry
  Q
@@ -114,9 +114,11 @@ CO ;Entry point for DGPF CHANGE ASSIGNMENT OWNERSHIP action protocol.
  .S DGPFAH("ASSIGNDT")=$$NOW^XLFDT()  ;current date/time
  .S DGPFAH("ENTERBY")=DUZ             ;current user
  .S DGPFAH("ORIGFAC")=+$$SITE^VASITE
+ .; start of DG*5.3*1156
  .; relinquishing ownership should remove existing review date when
  .; new owner is not a local division
- .I '$D(^DG(40.8,"APRF",DGPFA("OWNER"))) S DGPFA("REVIEWDT")=""
+ .;I '$D(^DG(40.8,"APRF",DGPFA("OWNER"))) S DGPFA("REVIEWDT")=""
+ .; end of DG*5.3*1156
  .; add DBRS data to DGPFAH array
  .D GETDBRS^DGPFUT6(.DBRSDATA,DGIEN)
  .S (DBRSCNT,DBRSNUM)=0 F  S DBRSNUM=$O(DBRSDATA(DBRSNUM)) Q:DBRSNUM=""  D

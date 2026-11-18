@@ -1,5 +1,5 @@
 DVBCIRP2 ;ALB/RTW - CAPRI INSUFFICIENT 2507 RPT -CONT 1 ; 07/17/2015  4:24 AM
- ;;2.7;AMIE;**192,193**;Apr 10, 1995;Build 84
+ ;;2.7;AMIE;**192,193,258**;Apr 10, 1995;Build 27
  ;Copied DVBCIRP1 and to remove all Priority of exam filter code for CAPRI only
  ;CAPRI Insufficient Exam Report no longer uses priority of exam filters
  ;no longer uses insufficient reason filters
@@ -75,6 +75,7 @@ DETAIL ;** Output reason, exam type and exam info
  ;DVBARQST is the request ien from 396.3
  N STRTDT,LSTDT,DVBARQST,DVBAEXMP,DVBAP,DVBAPREXM,MSGCNT
  S MSGCNT=0
+ S DVBSSNR=$G(DVBSSNR)  ;SSNR flag/parameter passed in from DVBAB82, CAPRI-25097 CRA 7/20/2026
  K ^TMP("DVBAEXAMS",$J),^TMP("INSUFF",$J)
  S X=$P(BEGDT,".",1),STRTDT=$$FMTE^XLFDT(X,"5DZ")
  S Y=$P(ENDDT,".",1),LSTDT=$$FMTE^XLFDT(Y,"5DZ")
@@ -107,9 +108,10 @@ DETAIL ;** Output reason, exam type and exam info
  D KVARS ;**KILL the variables used by DETAIL
  Q
  ;
+ ;CAPRI-25097;CRA;06/10/26
 KVARS ;** Final Kill for Detail report
  S:$D(ZTQUEUED) ZTREQ="@"
- K ^TMP($J),DVBAARY,DVBANAME,DVBASSN,DVBACNUM,RSDA,TPDA,XMDA,DVBADTLP,DVBAENDL
+ K ^TMP($J),DVBAARY,DVBANAME,DVBAIDS,DVBACNUM,RSDA,TPDA,XMDA,DVBADTLP,DVBAENDL,DVBAIDLB,DVBSSNR,DVBSSN
  Q
  ;
  ;

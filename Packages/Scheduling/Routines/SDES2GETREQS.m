@@ -1,5 +1,5 @@
-SDES2GETREQS ;ALB/BWF,JAS,LAB - VISTA SCHEDULING GET REQUEST RPCS ;NOV 24, 2024
- ;;5.3;Scheduling;**873,890,895,909**;Aug 13, 1993;Build 12
+SDES2GETREQS ;ALB/BWF,JAS,LAB - VISTA SCHEDULING GET REQUEST RPCS ;SEP 16,2026
+ ;;5.3;Scheduling;**873,890,895,909,955**;Aug 13, 1993;Build 7
  ;;Per VHA Directive 6402, this routine should not be modified
  ;
  ; Reference to DUZ^XUP is supported by IA #7487
@@ -145,4 +145,5 @@ CONSULT(REQUEST,NUM) ;
  S REQUEST("Request",NUM,"CPRSStatus")=""
  I '$D(REQUEST("Request",NUM,"DuplicateReason")) S REQUEST("Request",NUM,"DuplicateReason")=""
  I '$D(REQUEST("Request",NUM,"EASTrackingNumber")) S REQUEST("Request",NUM,"EASTrackingNumber")=""
+ S REQUEST("Request",NUM,"ReasonForRequest",1)=""
  Q

@@ -1,5 +1,6 @@
 DGPLBL ;ALB/RPM - PATIENT INFORMATION LABELS ; 05/07/04
- ;;5.3;Registration;**571**;Aug 13, 1993
+ ;;5.3;Registration;**571,1173**;Aug 13, 1993;Build 2
+ ;Per VHA Directive 2004-038, this routine should not be modified
  ;
  ;This routine provides a generic patient demographics label
  ;print that includes Patient Name, SSN, DOB and an optional 
@@ -62,6 +63,7 @@ START ;retrieve label field data and print labels
  S DGIOCC=$$LOADCC(.DGIOCC)
  I DGIOCC,$G(DGIOCC("FI"))]"" X DGIOCC("FI")  ;format initialize
  ;
+ W !!
  ;for each patient
  S DGDFN=0
  F  S DGDFN=$O(DGDFNS(DGDFN)) Q:'DGDFN  D
@@ -69,7 +71,6 @@ START ;retrieve label field data and print labels
  . ;build text line array
  . S DGLNCNT=$$BLDLNAR(DGDFN,DGLOC,.DGLINE)
  . Q:'DGLNCNT
- . ;
  . ;print patient's labels
  . F DGI=1:1:DGLBCNT D
  . . I DGIOCC,$G(DGIOCC("SL"))]"" X DGIOCC("SL")  ;start of label
@@ -104,9 +105,10 @@ SELPATS(DGARR) ;select patient(s) to print
  N VAUTSTR   ;prompt string following "Select "
  N VAUTNI    ;sort type flag [1:alpha if .01 not pointer,2:numeric,
  ;            3:alpha]
- ;
- S DIC="^DPT(",VAUTVB=DGARR,VAUTNALL=1,VAUTNI=2,VAUTSTR="PATIENT"
- D FIRST^VAUTOMA
+ ; DG*5.3*1173 moves the patient selection to the new PATLIST tag
+ ; S DIC="^DPT(",VAUTVB=DGARR,VAUTNALL=1,VAUTNI=2,VAUTSTR="PATIENT"
+ ; D FIRST^VAUTOMA
+ D PATLIST
  Q $S($O(@DGARR@("")):1,1:0)
  ;
  ;
@@ -198,4 +200,26 @@ BLDLNAR(DGDFN,DGLOC,DGTEXT) ;build array of text lines
 END ;cleanup and close device
  I $D(ZTQUEUED) S ZTREQ="@"
  E  D ^%ZISC
+ Q
+PATLIST ;Create list of Patients to print labels
+ N DGCNT,DGIEN,DGNAME,DGDOD,DGANS,DGQUIT
+ S (DGCNT,DGQUIT)=0
+ K DIC
+ S DIC=2,DIC(0)="AEQMZ" D ^DIC I Y<0 S DGQUIT=1 Q
+ S DGCNT=1
+ F  Q:DGQUIT  D
+ . I DGCNT'=1 D  Q:DGQUIT
+ .. S DIC="^DPT(",DIC(0)="EQMZ",DIC("A")="Select another patient: "
+ .. W !!,DIC("A") R X:DTIME D ^DIC I (X="^")!(X="") S DGQUIT=1 Q
+ .. I Y<0 Q
+ . S DGIEN=+Y I '$D(^DPT(DGIEN,0)) Q
+ . I $D(DGDFNS(DGIEN)) W !,"PATIENT already selected. Please choose another patient." Q
+ . S DGNAME=$P($G(^DPT(DGIEN,0)),U)
+ . S DGDOD=$P($G(^DPT(DGIEN,.35)),U)  ; .35 = Date of Death
+ . I DGDOD'="" W !,"This patient has a Date of Death on file"
+ . S DGCNT=DGCNT+1
+ . S DGDFNS(DGIEN)=DGNAME
+ . W !,DGNAME," added to selection list."
+ . I DGCNT=21 W !!,"Maximum of 20 patients selected." S DGQUIT=1 Q
+ . Q
  Q

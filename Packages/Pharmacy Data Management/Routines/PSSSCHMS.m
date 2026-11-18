@@ -1,5 +1,5 @@
-PSSSCHMS ;BIR/MV - Frequency utilities routine ; Sep 13, 2010@16:00
- ;;1.0;PHARMACY DATA MANAGEMENT;**178,206,231,254**;9/30/97;Build 109
+PSSSCHMS ;BIR/MV - Frequency utilities routine; Nov 14, 2025@16:20; Jun 10, 2026@15:16
+ ;;1.0;PHARMACY DATA MANAGEMENT;**178,206,231,254,269**;9/30/97;Build 6
  ;;Reference to INP^VADPT supported by DBIA #10061
  ;
 OLDSCH(PSSFWSCC) ;Get IEN for .01 of the schedule file from the Old Schedule name
@@ -70,16 +70,21 @@ DCFSCHD(PSSIEN,PSSFWDRL,PSSDCF,PSSFRQF) ;Adjusting the frequency based on the or
  Q:$G(PSSDCF)="" ""
  Q:$G(PSSFWDRL)="" ""
  S PSSDRL=$$DRT^PSSDSAPD(PSSFWDRL)
- I PSSDRL'<1440 Q ""
+ ;PSS*1.0*269: Commented out line below.
+ ;I PSSDRL>1440 Q ""
  S PSSDCF1=""
  ; Adjust frequency for Q#H
  I PSSDCF?1"Q"1N.N1"H" D  Q PSSDCF1
  . S PSSDCFN=+$E(PSSDCF,2,$L(PSSDCF))*60
- . S PSSDCFD=PSSDRL/PSSDCFN
+ . ;PSS*1.0*269: If PSSDRL greater than one day,
+ . ;            set equal to one day.
+ . ;S PSSDCFD=PSSDRL/PSSDCFN
+ . S PSSDCFD=$S(PSSDRL'>1440:PSSDRL/PSSDCFN,1:1440/PSSDCFN)
  . I PSSDCFD<1 S PSSDCF1="" Q
  . S PSSDCF1=$S((PSSDCFD?.N):PSSDCFD,1:$J((PSSDCFD+.5),0,0))
  ; Adjust frequency for #XD (# per day)
- I +$G(PSSFRQF),(PSSDCF?1N.N1"XD") D  Q PSSDCF1
+ ;PSS*1.0*269: modify line below for change in how PSSDCF is returned.
+ I +$G(PSSFRQF),(PSSDCF?1N.N) D  Q PSSDCF1
  . I '+$G(PSSIEN) S PSSDCF1="" Q
  . S PSSFRQ=PSSDRL/PSSFRQF
  . S PSSFRQ=$S((PSSFRQ?.N):PSSFRQ,1:$J((PSSFRQ+.5),0,0))
@@ -171,7 +176,14 @@ DOWIEN(PSSSCH,PSSSCH1,PSSSCH2) ;
  . I '$$SCHAT(PSSX,$G(PSSSCH1),$G(PSSSCH2)) Q
  . ; store the first IEN found
  . I 'PSSIEN S PSSIEN=PSSX
- . I $P($G(^PS(51.1,PSSX,0)),U,5)="D" S PSSIEN=PSSX,PSSFLG=1 Q
+ . I $P($G(^PS(51.1,PSSX,0)),U,5)="D" D
+ . . ;PSS*1.0*269: For DOW schedules with dosing check frequency defined, manual review is needed if:
+ . . ;             (1) No standard admin time is defined and user enters 
+ . . ;                 more than one admin time on the order.
+ . . ;             (2) Standard admin time(s) defined and the order's number of
+ . . ;                 admin times does not match the number defined in 51.1.
+ . . I $P($G(^PS(51.1,PSSX,0)),U,11)'="",$L($P(^PS(51.1,PSSX,0),U,2),"-")'=$L(PSSSCH2,"-") S PSSIEN=0 Q
+ . . S PSSIEN=PSSX,PSSFLG=1
  Q PSSIEN
  ;
 AT(PSSAT,PSSDIG) ;return admin time(s) in 2 or 4 digits format
@@ -193,13 +205,16 @@ SCHAT(PSSIEN,PSSSCH1,PSSSCH2) ;return PSSIEN from 51.1 for DOW
  I (PSSAT=""),($G(PSSSCH1)_"@"_$$AT($G(PSSSCH2),2))=$P(PSSIEN0,U) Q PSSIEN
  I (PSSAT=""),($G(PSSSCH1)_"@"_$$AT($G(PSSSCH2),4))=$P(PSSIEN0,U) Q PSSIEN
  ; If admin is not defined in 51.1 but was entered with order
- I (PSSAT=""),(PSSSCH2]"") S PSSFL1=1
+ ;PSS*1.0*269: added $P(PSSIEN0,U,11)="" (check for dosing check frequency field).
+ I (PSSAT=""),(PSSSCH2]""),$P(PSSIEN0,U,11)="" S PSSFL1=1
  ; There maybe multiple entries with the same DOW. Tried to find the one with the same admin time 
  ; Check for schedule and admin times from 51.1(in 2 & 4 digit format) matched to the admin time entered for the order
  I (PSSAT]""),($G(PSSSCH1)_"@"_$$AT(PSSAT,2))'=($G(PSSSCH1)_"@"_$$AT($G(PSSSCH2),2)) S PSSFL1=1
  I (PSSAT]""),($G(PSSSCH1)_"@"_$$AT(PSSAT,4))'=($G(PSSSCH1)_"@"_$$AT($G(PSSSCH2),4)) S PSSFL1=1
  ; Only return PSSIEN if the schedule and admin time from 51.1 matched order's Admin time
- I PSSFL1 S PSSIEN=0
+ ; and Dosing Check Frequency field is not populated in file 51.1.
+ ; PSS*1.0*269: Add check for dosing check frequency in line below since it takes priority.
+ I PSSFL1,$P(PSSIEN0,U,11)="" S PSSIEN=0
  Q PSSIEN
 ADDAT(PSSFWSCC) ;concatenate admin times from 51.1 to the schedule name for DOW
  ;PSSFWSCC - Schedule name

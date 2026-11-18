@@ -1,5 +1,5 @@
 DVBACRRR ;ALB/GTS-557/THM-REPRINT 21-DAY CERT FOR THE RO ;21 JUL 89 
- ;;2.7;AMIE;**42**;Apr 10, 1995
+ ;;2.7;AMIE;**42,258**;Apr 10, 1995;Build 27
  ;
  D INIT
  I CONT=0 G KIL
@@ -58,14 +58,25 @@ KILL K DVBAON2,DVBSEL,VAR,DVBAD2,CONT
  Q
  ;
 CREATE ;CERTIFICATE CREATE
+ ;Next line added for CAPRI-30000.  JD-9/8/26
+ N DVBA,DVBB,DVBICN,DVBLBL,DVBVAL
  I $D(^DVB(396,XDA,2)) Q:$P(^(2),U,10)="L"
  I '$D(^DPT(DFN,0)) W:(IOST?1"C-".E)!($D(DVBAON2)) @IOF
  I '$D(^DPT(DFN,0)) W !!,"Patient record missing for DFN ",DFN,!!
  I '$D(^DPT(DFN,0)) S DVBAON2="" Q
  S PNAM=$P(^DPT(DFN,0),U,1),SSN=$P(^(0),U,9),CNUM=$S($D(^DPT(DFN,.31)):$P(^(.31),U,3),1:"Unknown")
  S WARD=$P(^DVB(396,XDA,4),U,6),BED=$P(^(4),U,7),DCHGDT=$P(^(4),U,5),ADMDT=$P(^(0),U,4)
+ ;Next 6 lines added for CAPRI-30000.  JD-9/8/26
+ I DVBSSNR=1 D
+ .S (DVBLBL,DVBVAL)="",DVBB=$$ICNEDIPI^DVBASSNR1(DFN),DVBICN=$P(DVBB,U),DVBA=$$CLAIMNUM^DVBASSNR1(DFN,CNUM)
+ .I DVBICN'="" S DVBVAL=DVBICN,DVBLBL="ICN"
+ .I DVBICN="",+$P(DVBB,U,2)'=0 S DVBVAL=$P(DVBB,U,2),DVBLBL="EDIPI"
+ .I DVBLBL="" S DVBVAL=""
+ I DVBSSNR'=1 S DVBLBL="SSN",DVBVAL=SSN,DVBA=CNUM
  U IO W:(IOST?1"C-".E)!($D(DVBAON2)) @IOF
- W !,FDT(0),?32,"REPORT OF CONTACT",!,?31,"21-DAY CERTIFICATE",?(80-11),"PAGE: 1",!,?(80-$L(HD1)\2),HD1,!!!!!!!,"Patient name: ",?16,PNAM,!,?9,"SSN: ",?16,SSN,?33,"Claim #: ",?43,CNUM,!!,?9,"Ward: ",?16,WARD,?30,"Bed: ",?36,BED,!!!
+ ;Replaced "SSN: " w/ $S(DVBLBL="":"",1:DVBLBL_": "), SSN with DVBVAL and CNUM w/ DVBA for CAPRI-30000.  JD-9/8/26
+ W !,FDT(0),?32,"REPORT OF CONTACT",!,?31,"21-DAY CERTIFICATE",?(80-11),"PAGE: 1",!,?(80-$L(HD1)\2),HD1,!!!!!!!,"Patient name: ",?16,PNAM,!,?9,$S(DVBLBL="":"",1:DVBLBL_": "),?16,DVBVAL,?33,"Claim #: ",?43,DVBA
+ W !!,?9,"Ward: ",?16,WARD,?30,"Bed: ",?36,BED,!!!
  W "     The patient above has been hospitalized for 21 consecutive days ",!,"from " S Y=ADMDT X ^DD("DD") W Y," to " S Y=DCHGDT X ^DD("DD") W Y,", and the major diagnosis for",!,"this period is:",!!!
  K ^UTILITY($J,"W")
  F LINE=0:0 S LINE=$O(^DVB(396,XDA,3,LINE)) Q:LINE=""  S X=^(LINE,0),DIWL=5,DIWR=75,DIWF="NW" D ^DIWP

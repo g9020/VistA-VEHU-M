@@ -1,6 +1,7 @@
 DVBAB82D ;BHAMOI/JFW - CAPRI CNH DELIMITED REPORTS ; 9/24/10 1:59pm
- ;;2.7;AMIE;**149,185**;Apr 10, 1995;Build 18
+ ;;2.7;AMIE;**149,185,258**;Apr 10, 1995;Build 27
  ;Per VHA Directive 2004-038, this routine should not be modified.
+ ;Reference to $$REPLACE^XLFSTR in ICR #10104
  ;
  ;Input : DVBARPTID - Identifies report to delimit
  ;        ^TMP("DVBA",$J,1) contains report in standard output
@@ -35,15 +36,22 @@ DLMTRPT(DVBARPTID) ;delimit CNH report
  ..I ($E(DVBASTR,1)'=" ") S DVBAQUIT=1,DVBAI=DVBAX  Q
  ..;Vendor Name^Vendor ID
  ..S DVBATMP=DVBAVEN_DVBADLMTR_DVBAVENID_DVBADLMTR
- ..;Veteran Name^Veteran ID^Admit DT^Auth. To Date 
- ..S DVBATMP=DVBATMP_""""_$$TRUNC($E(DVBASTR,5,36))_""""_DVBADLMTR_$$TRUNC($E(DVBASTR,38,52))_DVBADLMTR
- ..S DVBATMP=DVBATMP_$$TRIM($$TRUNC($E(DVBASTR,54,64)))_DVBADLMTR_$$TRIM($$TRUNC($E(DVBASTR,66,80)))
+ ..;Veteran Name^Veteran ID^Admit DT^Auth. To Date ;CAPRI-28694 CP 8-20-26
+ ..I DVBSSNR=1 D
+ ...S DVBATMP=DVBATMP_""""_$$TRUNC($E(DVBASTR,5,36))_""""_DVBADLMTR_$$TRUNC($E(DVBASTR,38,54))_DVBADLMTR
+ ...S DVBATMP=DVBATMP_$$TRIM($$TRUNC($E(DVBASTR,57,67)))_DVBADLMTR_$$TRIM($$TRUNC($E(DVBASTR,70,84)))
+ ..I DVBSSNR'=1 D
+ ...S DVBATMP=DVBATMP_""""_$$TRUNC($E(DVBASTR,5,36))_""""_DVBADLMTR_$$TRUNC($E(DVBASTR,38,52))_DVBADLMTR
+ ...S DVBATMP=DVBATMP_$$TRIM($$TRUNC($E(DVBASTR,54,64)))_DVBADLMTR_$$TRIM($$TRUNC($E(DVBASTR,66,80)))
  ..;Save off CNH info and increment counters
  ..S @DVBADRPT@(DVBACNTR)=DVBATMP_$C(13),DVBACNTR=DVBACNTR+1
  Q
  ;
 12(DVBADLMTR,DVBADRPT) ;CNH Admission/Discharge Report Output
  N DVBAI,DVBASTR,DVBACNTR,DVBATMP
+ ;Next 2 lines added for CAPRI-28684.  JD-9/3/26
+ N DVBA,DVBB,DVBC
+ S DVBC(", ")=","
  ;check to see if any results found
  I ('$D(^TMP("DVBA",$J,1,7))) D  Q
  .S @DVBADRPT@(1)="No data found for parameters entered."_$C(13)
@@ -51,12 +59,16 @@ DLMTRPT(DVBARPTID) ;delimit CNH report
  S DVBACNTR=$O(@DVBADRPT@("A"),-1)+1
  S DVBAI=6 F  S DVBAI=$O(^TMP("DVBA",$J,1,DVBAI)) Q:'+DVBAI  D
  .S DVBASTR=$G(^TMP("DVBA",$J,1,DVBAI))
+ .;Next 2 lines added for CAPRI-28684.  JD-9/3/26
+ .I $E(DVBASTR,36)="-" S DVBA=44,DVBB=45
+ .I $E(DVBASTR,36)'="-" S DVBA=49,DVBB=50
  .;ignore blank lines (Seperates Entries) OR report headers 
  .Q:((DVBASTR="")!($E(DVBASTR,1)=" ")!(DVBASTR[$C(10)))
  .S DVBATMP=""
  .;Patient Name^Patient ID^Eligibility
  .;S DVBATMP=$$TRUNC($E(DVBASTR,1,31))_DVBADLMTR_$$TRUNC($E(DVBASTR,33,47))_DVBADLMTR_$$TRUNC($E(DVBASTR,49,80))_DVBADLMTR
- .S DVBATMP=""""_$$TRUNC($E(DVBASTR,1,31))_""""_DVBADLMTR_$$TRUNC($E(DVBASTR,33,47))_DVBADLMTR_$$TRUNC($E(DVBASTR,49,80))_DVBADLMTR
+ .;Replaced [33,47] w/ [33,DVBA] AND [49,80] w/ [DVBB,*] for CAPRI-28684.  JD-9/3/26
+ .S DVBATMP=""""_$$TRUNC($E(DVBASTR,1,31))_""""_DVBADLMTR_$$TRUNC($E(DVBASTR,33,DVBA))_DVBADLMTR_$$TRUNC($E(DVBASTR,DVBB,*))_DVBADLMTR
  .S DVBAI=DVBAI+1,DVBASTR=$G(^TMP("DVBA",$J,1,DVBAI))
  .;Activity Type^Date^Date/Time^Sub Type
  .S DVBATMP=DVBATMP_$P($$TRIM(DVBASTR)," ")_DVBADLMTR_$$TRUNC($E(DVBASTR,20,35))_DVBADLMTR_$$TRUNC($E(DVBASTR,53,80))_DVBADLMTR
@@ -71,6 +83,8 @@ DLMTRPT(DVBARPTID) ;delimit CNH report
  ..S DVBATMP=DVBATMP_$$TRIM($$TRUNC($G(^TMP("DVBA",$J,1,DVBAI+2))))_DVBADLMTR  ;Address 2
  ..S DVBATMP=DVBATMP_$$TRIM($$TRUNC($P($G(^TMP("DVBA",$J,1,DVBAI+3)),":",2)))  ;Phone
  ..S DVBAI=DVBAI+3
+ .;Next line added for CAPRI-28684.  JD-9/3/26
+ .F  Q:$F(DVBATMP,", ")=0  S DVBATMP=$$REPLACE^XLFSTR(DVBATMP,.DVBC)
  .;Save off CNH info and increment counters
  .S @DVBADRPT@(DVBACNTR)=DVBATMP_$C(13),DVBACNTR=DVBACNTR+1
  Q

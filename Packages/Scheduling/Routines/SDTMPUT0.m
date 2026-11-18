@@ -1,5 +1,5 @@
 SDTMPUT0 ;MS/SJA - TELEHEALTH SEARCH UTILITY ;Dec 17, 2020
- ;;5.3;Scheduling;**773,779,812,817,821,832,859,863,911**;Aug 13, 1993;Build 15
+ ;;5.3;Scheduling;**773,779,812,817,821,832,859,863,911,938**;Aug 13, 1993;Build 13
  ;Reference to ^DGCN(391.91 supported by IA #4943
  ;Reference to ^DIA(920.X,"C") supported by IA #2602
  ;
@@ -28,7 +28,7 @@ EN W @IOF W ?22,"Telehealth Inquiries",!!
  G EN
  ;
 C ; Search by clinic
- K DIC,SDCL,SDNO,NOD0,PNODE,DIV,SDSL,MCD,INST,INSF,LTZ,CTRY,TZEX,CHAR4,CHAR4DSC
+ K DIC,SDCL,SDNO,NOD0,PNODE,DIV,SDSL,MCD,INST,INSF,LTZ,CTRY,TZEX,CHAR4,CHAR4DSC,SDDIS
  S DIC="^SC(",DIC(0)="AEMQZ",DIC("S")="I $P(^(0),""^"",3)=""C"",'$G(^(""OOS""))"
  S DIC("A")="Select CLINIC: " D ^DIC K DIC("S"),DIC("A") Q:"^"[X  I +Y'>0 G:+Y<0 C
  S SDCL=Y,(DIV,MCD,INST,INSF,LTZ,CTRY,TZEX)=""  ;859
@@ -38,6 +38,7 @@ C ; Search by clinic
  . S INST=$P(MCD,U,7)
  . S INSF=$G(^DIC(4,INST,8)),LTZ=$P(INSF,U),CTRY=$P(INSF,U,2),TZEX=$P(INSF,U,3)
  S CHAR4=$$CHAR4^SDESUTIL($P(SDCL,U,2)) S CHAR4DSC=$S(CHAR4="":"",1:CHAR4_"-"_$$CHAR4DSC^SDTMPUTL(CHAR4))
+ S SDDIS=0 I $P($G(^SC(+SDCL,"PA")),U,3)="Y" S SDDIS=1
  W !!,SDASH
  W !,"Clinic",?18,": ",$TR(SDCL,"^","-")
  W !,"Default Provider",?18,": " I $P(NODE0,U,13) W $P(NODE0,U,13),"-",$P(^VA(200,$P(NODE0,U,13),0),U) W ?50,$$AUDIT(+SDCL)
@@ -54,6 +55,7 @@ C ; Search by clinic
  W !,"Location Timezone",?18,": " W:$D(LTZ) LTZ,"-",$$GET1^DIQ(1.71,LTZ,.01)
  W !,"Timezone Exception",?18,": ",TZEX
  W !,"Overbooks per day",?18,": " W:$D(SDSL) $P(SDSL,U,7)
+ W !,"Disp. to Patient",?18,": " W $S(SDDIS:"YES",1:"NO")
  W !,"Spec Instructions",?18,":"
  D SI
  D ACT
@@ -197,7 +199,7 @@ ACT ; inactive clinic
  Q
  ;
 END K ARR,CNT,CODE,CTRY,DFN,FAC,F407,S407,ICNHA,SIEN,II,MPI,NODE1,NODE8,NODE99,FICN,SDCL,NODE0,DIV,MCD,INST,INSF
- K LTZ,SDASH,STP1,STP2,TZEX,SDSL,SDRE,SDIN,SDNO,OPT,VADM,XX,ZD
+ K LTZ,SDASH,SDDIS,STP1,STP2,TZEX,SDSL,SDRE,SDIN,SDNO,OPT,VADM,XX,ZD
  Q
  ;
 SC ;SERVICE CONNECTED MESSAGE/IOFO - BAY PINES/TEH

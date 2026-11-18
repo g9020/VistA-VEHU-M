@@ -1,35 +1,43 @@
 DVBAB82 ;ALB/DJS - CAPRI DVBA REPORTS ; 01/24/12
- ;;2.7;AMIE;**42,90,100,119,156,149,179,181,184,185,192,196,193,252**;Apr 10, 1995;Build 92
+ ;;2.7;AMIE;**42,90,100,119,156,149,179,181,184,185,192,196,193,252,258**;Apr 10, 1995;Build 27
  ;Per VHA Directive 2004-038, this routine should not be modified.
  ;Reference to PRNT^SROESPR in ICR #1203
  ;Reference to File 133 ^SRO(133) in ICR #2237
- ;ALB/RTW added subroutine VBACRPON to allow VBA reprint reagrdless of office
+ ;ALB/RTW added subroutine VBACRPON to allow VBA reprint regardless of office
+ ;Reference to FMTE^XLFDT in ICR #10103
+ ;Reference to UP^XLFSTR in ICR #10104
+ ;Reference to GETS^DIQ in ICR #10004
+ ;Reference to ^%DTC in ICR #10000
+ ;Reference to ^%DT in ICR #10003
+ ;Reference to FIND1^DIC in ICR #10006
  Q
  ;
-START(MSG,RPID,PARM) ; CALLED BY REMOTE PROCEDURE DVBAB REPORTS
+START(MSG,RPID,PARM,DVBSSNR) ; CALLED BY REMOTE PROCEDURE DVBAB REPORTS
  ;Parameters
  ;=============
  ; MSG  : Output - ^TMP("DVBA",$J)
  ; RPID : Report Identification Number
  ; PARM : Input parameters separated by "^"
+ ; DVBSSNR : SSNR feature flag
  ;
+ ; CAPRI-25097 CRA 7/28/2026
  N DVBHFS,DVBERR,DVBGUI,I,DVBADLMTD
  K ^TMP("DVBA",$J)
- S DVBGUI=1,(DVBERR,DVBADLMTD)=0,DVBHFS=$$HFS(),RPID=$G(RPID)
- I RPID<1!(RPID>15) S DVBERR=1,^TMP("DVBA",$J,1)="0^Undefined Report ID" G END
+ S DVBGUI=1,(DVBERR,DVBADLMTD)=0,DVBHFS=$$HFS(),RPID=$G(RPID),DVBSSNR=$G(DVBSSNR)
+ I RPID<1!(RPID>17) S DVBERR=1,^TMP("DVBA",$J,1)="0^Undefined Report ID" G END
  D HFSOPEN("DVBRP",DVBHFS,"W") I DVBERR G END
  I RPID=1 D CRMS G END
  I RPID=3 D CPRNT G END
  I RPID=11 D CNHRP G END  ;FNCNH Print Roster
  D CHECK I DVBERR G END  ;reports below require parameters
  I RPID=2 D CRRR G END
- I RPID=4 D CRPON G END
+ I RPID=4 D CRPON^DVBAB82N(DVBSSNR) G END  ;Added the parameter for CAPRI-28634.  JD-7/30/26
  ;DVBA*196 - I6184115FY16 REMOVE CALL TO VBACRPON
  ;I RPID=4,$P(PARM,U,8)=0 D CRPON G END
  ;I RPID=4,$P(PARM,U,8)=1 D VBACRPON G END
  I RPID=5 D CIRPT G END
- I RPID=6 D DSRP G END
- I RPID=7 D SDPP G END
+ I RPID=6 D DSRP^DVBAB82N G END
+ I RPID=7 D SDPP^DVBAB82N G END
  I RPID=8 D SPRPT G END
  I RPID=9 D VIEW G END
  I RPID=10 D CNHDEOC G END  ;FBCNH Display Episode Of Care
@@ -37,10 +45,15 @@ START(MSG,RPID,PARM) ; CALLED BY REMOTE PROCEDURE DVBAB REPORTS
  I RPID=13 D CNHSE90D G END  ;FNCNH Stays in Excess of 90 Days
  I RPID=14 D REQSTAT G END  ;REQUEST STATUS BY DATE RANGE
  I RPID=15 D DVBA8861 G END  ;FORM 28-8861 STATUS REPORT
+ I RPID=16 D DVBACRRP G END ;MAS REPRINT 21-DAY CERT
+ I RPID=17 D DVBAXF^DVBAB82N G END    ;Finalized Report
  ;
 END D HFSCLOSE("DVBRP",DVBHFS)
+ D FIXLEN   ;CAPRI-28635 JCS 08/06/2026
+ I $G(RPID)=11,DVBSSNR=1 D FORMAT^DVBAB82N ;CAPRI-28694 CP 8-20-26
+ I $G(RPID)=12,DVBSSNR=1 D RPID12^DVBAB82N ;CAPRI-28684.  JD-9/1/26
  I ($G(DVBADLMTD)&('+DVBERR)) D  Q  ;Create delimited output if no errors
- .D DLMTRPT^DVBAB82D(RPID)
+ .D DELIM  ;CAPRI-28685 CRA 7/23/2026
  .S I=0 F  S I=$O(^TMP("DVBADLMTD",$J,I)) Q:I=""  D
  ..I $G(^TMP("DVBADLMTD",$J,I))["##FFFF##" S ^TMP("DVBADLMTD",$J,I)=$TR(^TMP("DVBADLMTD",$J,I),"##FFFF##","")
  .S MSG=$NA(^TMP("DVBADLMTD",$J))
@@ -52,60 +65,15 @@ END D HFSCLOSE("DVBRP",DVBHFS)
  S MSG=$NA(^TMP("DVBA",$J))
  I ($G(RPID)=5)&($G(DVBADLMTR)=",") S MSG=$NA(^TMP("INSUFF",$J))
  Q
+ ;
+DELIM ;Route delimited output CAPRI-28685 CRA 7/23/2026
+ I RPID=13,+$G(DVBSSNR)=1 D DLMTRPT^DVBACNH90(RPID) Q
+ D DLMTRPT^DVBAB82D(RPID)
+ Q
+ ;
 CHECK ; VALIDATE INPUT PARAMETERS
  I $G(PARM)="" S DVBERR=1,^TMP("DVBA",$J,1)="0^Undefined Input Parameters"
  Q
- ;
-SDPP ; Report # 7 - Full (Patient Profile MAS) Report
- ;Parameters
- ;=============
- ; DFN : Patient Identification Number
- ; SDR : R/Range or A/All
- ; SDBD : Begining date
- ; SDED : Ending date
- ; SDP : Print the profile? 1 OR 0
- ; SDTYP(2) : Print appointments? 1 OR 0
- ; SDTYP(1) : Print add/edits? 1 or 0
- ; SDTYP(4) : Print enrollments? 1 or 0
- ; SDTYP(3) : Print dispositions? 1 OR 0
- ; SDTYP(7) : Print team information? 1 OR 0
- ; SDTYP(5) : Print means test? 1 OR 0
- ;
- N SDTYP,SDBD,SDED,SDACT,SDPRINT,SDYES,SDRANGE,SDBEG,SDEN
- S ^XTMP("JAP",$J,$$NOW^XLFDT(),"SDPP")=PARM
- S DFN=$P(PARM,"^",1),SDR=$P(PARM,"^",2),SDBD=$P(PARM,"^",3),SDED=$P(PARM,"^",4)
- S SDP=$P(PARM,"^",5),SDTYP(2)=$P(PARM,"^",6),SDTYP(1)=$P(PARM,"^",7)
- S SDTYP(4)=$P(PARM,"^",8),SDTYP(3)=$P(PARM,"^",9),SDTYP(7)=$P(PARM,"^",10),SDTYP(5)=$P(PARM,"^",11)
- D VAL Q:DVBERR
- S SDACT="",(SDYES,SDRANGE,SDPRINT)=0
- I SDR="R" S SDRANGE=1
- I SDP=1 S SDYES=1,SDPRINT=1
- I 'SDRANGE S (SDBD,SDBEG)=2800101,(SDED,SDEND)=$$ENDDT(),SDHDR=1
- D ENS^%ZISS
- S SDPRINT=1
- S:(SDTYP(2)=1) SDTYP(2)=""  ;appointments
- K:(SDTYP(2)=0) SDTYP(2)
- S:(SDTYP(1)=1) SDTYP(1)=""  ;add/edits
- K:(SDTYP(1)=0) SDTYP(1)
- I (SDTYP(4)=1) S SDTYP(4)="",SDACT=0  ;enrollments
- K:(SDTYP(4)=0) SDTYP(4)
- S:(SDTYP(3)=1) SDTYP(3)=""  ;dispositions
- K:(SDTYP(3)=0) SDTYP(3)
- S:(SDTYP(5)=1) SDTYP(5)=""  ;means test
- K:(SDTYP(5)=0) SDTYP(5)
- I SDTYP(7)=1 D  ;team information
- . S SDTYP(7)="",GBL="^TMP(""SDPP"","_$J_")"
- K:(SDTYP(7)=0) SDTYP(7)
- D PRINT^SDPPRT
- S VALMBCK="R"
- Q
-ENDDT() ;Calculate end date for "all" date
- N DVBAPPTS,DVBX
- S DVBAPPTS(1)=2800101,DVBAPPTS(4)=DFN,DVBAPPTS("SORT")="P"
- S DVBAPPTS("FLDS")=1,DVBAPPTS("MAX")=-1
- S DVBX=$S(($$SDAPI^SDAMA301(.DVBAPPTS)>0):$O(^TMP($J,"SDAMA301",DFN,0)),1:DT_.24)
- K ^TMP($J,"SDAMA301")
- Q DVBX
  ;
 VIEW ; Report # 9 - View Registration Data Report
  ; Parameters
@@ -116,34 +84,6 @@ VIEW ; Report # 9 - View Registration Data Report
  S DFN=$P(PARM,"^",1)
  D VAL Q:DVBERR
  D EN1^DGRP
- Q
- ;
-DSRP ; Report # 6 - Reprint a Notice of Discharge Report
- ; Parameters
- ; % : 1=Report on all veterans for a given day (BDATE required)
- ;   : 0=Report on a single Veteran (DFN required)
- ; BDATE : Original Processing Date - $H/FileMan
- ; DFN  : Patient Identification Number
- ;
- N %,BDATE,DFN,DFNIEN
- S %=$P(PARM,"^",1),BDATE=$P(PARM,"^",2),DFN=$P(PARM,"^",3),DFNIEN=""
- I BDATE="" S DVBERR=1,^TMP("DVBA",$J,1)="0^Incorrect Date"  Q
- D DUZ2^DVBAUTIL
- U IO
- D VAL Q:DVBERR
- I %=1 D  Q
- . S HD="SINGLE NOTICE OF DISCHARGE REPRINTING"
- . D NOPARM^DVBAUTL2
- . I $D(DVBAQUIT) D KILL^DVBAUTIL Q  ;CAUTION: Short-circuit
- . S DTAR=^DVB(396.1,1,0),FDT(0)=$$FMTE^XLFDT(DT,"5DZ")
- . S HEAD="NOTICE OF DISCHARGE",HEAD1="FOR "_$P(DTAR,U,1)_" ON "_FDT(0)
- . I $D(^DVB(396.2,"B",DFN)) D
- . . S DFNIEN=$O(^DVB(396.2,"B",DFN,DFNIEN)),ADM=$P(^DVB(396.2,DFNIEN,0),U,3)
- . . I $D(^DGPM(+ADM,0)),$P(^(0),U,17)]"" S DCHPTR=$P(^DGPM(+ADM,0),U,17),DISCH=$S($P(^DGPM(DCHPTR,0),U,1)]"":$P(^(0),U,1),1:"") W ?($X+5),"Discharge date: ",$$FMTE^XLFDT(DISCH,"5DZ")
- . . I $P(^DVB(396.2,DFNIEN,0),U,7)'=DVBAD2 W *7,!!,"This does not belong to your RO.",!! H 3 Q
- . . I DFNIEN>0 S XDA=DFNIEN,DA=$P(^DVB(396.2,DFNIEN,0),U,1),ADMDT=$P(^DVB(396.2,DFNIEN,0),U,2),MB=$P(^(0),U,3)
- . . D REPRINT^DVBADSNT
- D DEQUE^DVBADSRP
  Q
  ;
 SPRPT ; Report # 8 - OP(Operation Report)
@@ -164,82 +104,6 @@ SPRPT ; Report # 8 - OP(Operation Report)
  I $G(DVBSINED) S DVBTIU=$P($G(^SRF(DVBRTN,"TIU")),"^") I $G(DVBTIU) D PRNT^SROESPR(DVBRTN,DVBTIU,"Operation Report") Q
  I 'DVBSINED W !!," * * The Operation Report for this case is not yet available. * *"
  K ^TMP("SROP",$J),SRPARM,DVBDIRY
- Q
- ;
-CRPON ; Report # - 4 Reprint C&P Final Report
- ;Parameters
- ;=============
- ; RTYPE : Select Reprint Option (D)ate or (V)eteran
- ; RUNDATE : ORIGINAL PROCESSING date
- ; ANS : Reprinted by the RO or MAS
- ; % : LAB 1 OR 0
- ; DA(1) : Patient IEN for lab results
- ; DFN  : Patient Identification Number
- ;
- U IO
- N ONE,DVBAQ,DVBAWHO
- S DVBAWHO=$P($G(PARM),U,8),DVBAQ=""
- S RTYPE=$P(PARM,"^",1),RUNDATE=$P(PARM,"^",2),ANS=$P(PARM,"^",3),%=$P(PARM,"^",4),DA(1)=$P(PARM,"^",5),DFN=$P(PARM,"^",6),DA=DA(1)
- I RTYPE="V" D VAL Q:DVBERR
- S XDD=^DD("DD"),$P(ULINE,"_",70)="_",ONE="N",Y=DT
- X XDD S HD="Reprint C & P Exams",SUPER=0
- I $D(^XUSEC("DVBA C SUPERVISOR",DUZ)) S SUPER=1
- S DVBCDT(0)=Y,PGHD="Compensation and Pension Exam Report",LOC=DUZ(2),PG=0,DVBCSITE=$S($D(^DVB(396.1,1,0)):$P(^(0),U,1),1:"Not specified")
- I "^D^V^"'[RTYPE S DVBERR=1,^TMP("DVBA",$J,1)="0^Incorrect Data Type" Q
- I ANS="R" K AUTO
- I ANS="M" S AUTO=1
- I "^M^R^"'[ANS S DVBERR=1,^TMP("DVBA",$J,1)="0^Incorrect Data Type" Q
- I RTYPE="D" D GO^DVBCRPRT Q
- ;DVBA*196 - I6184115FY16 FIX VALIDATION LOGIC FOR "BY VETERAN" TO MEET REQUIREMENTS IN PATCH 192
- I RTYPE="V" D
- . ;AJF;Request Status conversion
- . S RQST=$$RSTAT^DVBCUTL8($P(^DVB(396.3,DA,0),U,18))
- . S ONE="Y",RO=$P(^DVB(396.3,DA,0),U,3)
- . I DVBAWHO=0  D
- .. I RO'=DUZ(2)&('$D(AUTO))&(SUPER=0) W !!,*7,"Those results do not belong to your office.",!! S DVBAQ=1 Q
- .. ;AJF;Request Status conversion
- .. I RO=DUZ(2)&('$D(AUTO))&("RC"'[RQST) W *7,!!,"This request has not been released to the Regional Office yet.",!! S DVBAQ=1 Q
- .. S PRTDATE=$P(^DVB(396.3,DA,0),U,16) I PRTDATE="" W *7,!!,"This has never been printed.",!! I SUPER=0 S OUT=1 S DVBAQ=1 Q
- . I DVBAWHO=1 D
- ..;AJF;Request Status conversion
- .. I "RC"'[RQST W *7,!!,"This request has not been released to the Regional Office yet.",!! S DVBAQ=1 Q
- . I DVBAQ=1 Q
- . I %=1 D REN2^DVBCLABR Q
- . ;D OV^DVBCRPON
- . K DVBAON2 D SETLAB^DVBCPRNT,VARS^DVBCUTIL  D
- ..I DVBAWHO=1 D VBASTEP2^DVBCRPRT
- ..I DVBAWHO=0 D STEP2^DVBCRPRT
- Q
- ;
-VBACRPON ; Report # - 4 Reprint C&P Final Report by VBA personnel
- ;Parameters
- ;=============
- ; RTYPE : Select Reprint Option (D)ate or (V)eteran
- ; RUNDATE : ORIGINAL PROCESSING date
- ; ANS : Reprinted by the RO or MAS
- ; % : LAB 1 OR 0
- ; DA(1) : Patient IEN for lab results
- ; DFN  : Patient Identification Number
- ;
- S DVBERR=0
- I $D(^TMP("DVBA",$J)) S DVBAX=(^TMP("DVBA",$J))
- U IO
- N ONE
- S RTYPE=$P(PARM,"^",1),RUNDATE=$P(PARM,"^",2),ANS=$P(PARM,"^",3),%=$P(PARM,"^",4),DA(1)=$P(PARM,"^",5),DFN=$P(PARM,"^",6),DA=DA(1)
- I RTYPE="V" D VAL Q:DVBERR
- S XDD=^DD("DD"),$P(ULINE,"_",70)="_",ONE="N",Y=DT
- X XDD S HD="Reprint C & P Exams"
- S DVBCDT(0)=Y,PGHD="Compensation and Pension Exam Report",LOC=DUZ(2),PG=0,DVBCSITE=$S($D(^DVB(396.1,1,0)):$P(^(0),U,1),1:"Not specified")
- I "^D^V^"'[RTYPE S DVBERR=1,^TMP("DVBA",$J,1)="0^Incorrect Data Type" Q
- I ANS="R" K AUTO
- I ANS="M" S AUTO=1
- I "^M^R^"'[ANS S DVBERR=1,^TMP("DVBA",$J,1)="0^Incorrect Data Type" Q
- I RTYPE="D" D VBAGO^DVBCRPRT Q
- I RTYPE="V" D
- . S ONE="Y",RO=$P(^DVB(396.3,DA,0),U,3)
- . S PRTDATE=$P(^DVB(396.3,DA,0),U,16)
- . I %=1 D REN2^DVBCLABR Q
- . K DVBAON2 D SETLAB^DVBCPRNT,VARS^DVBCUTIL,VBASTEP2^DVBCRPRT
  Q
  ;
 CIRPT ; Report # 5 - Insufficient Exam Report
@@ -288,7 +152,7 @@ CRMS ; Report # 1 - Regional Office 21- day Certificate Printing Report.
  ; No Parameters
  ;
  U IO
- D ^DVBACRMS
+ D START^DVBACRMS(DVBSSNR)   ;CAPRI-28686 JCS 08/31/2026
  Q
  ;
 CRRR ; Report # 2 - Reprint a 21 - day Certificate for the RO
@@ -321,7 +185,7 @@ CPRNT ; Report # 3 - Print C&P Final Report (manual) Report
  ;
  S XDD=^DD("DD"),$P(ULINE,"_",70)="_",Y=DT
  X XDD S DVBCDT(0)=Y,PGHD="Compensation and Pension Exam Report",DVBCSITE=$S($D(^DVB(396.1,1,0)):$P(^(0),U,1),1:"Not Specified")
- D GO^DVBCPRNT
+ D START^DVBCPRNT(DVBSSNR)   ;CAPRI-28689 JCS 08/25/2026
  Q
 VAL ; VALIDATE PATIENT
  I $G(DFN)="" S DVBERR=1,^TMP("DVBA",$J,1)="0^Undefined Patient IEN" G END
@@ -338,13 +202,14 @@ VALDATE(DVBADTE) ;Validate Date
  ;
 CNHDEOC ; Report #10 - FBCNH Display Episode of Care
  ; Parameters
- ; ==========
+ ; ========== CAPRI-29087 CRA 9/2/2026
  ;   DFN : IEN in PATIENT (#2) file
  ;   IFN : IEN in FEE CNH ACTIVITY (#162.3) file
  ;
  U IO
  N DFN,IFN
  S DFN=$P(PARM,U,1),IFN=$P(PARM,U,2)
+ I $G(DVBSSNR)=1 D DECRPT^DVBNHDEC(DFN,IFN) Q   ;SSNR CAPRI-29087 CRA 9/2/2026
  D ^FBNHDEC  ;DBIA#: 5566
  Q
  ;
@@ -383,7 +248,9 @@ CNHSE90D ; Report #13 - FBCNH Stays in Excess of 90 Days
  N FBDT
  S FBDT=$P(PARM,U,1),DVBADLMTD=+$P(PARM,U,2)
  D VALDATE(FBDT)
- D:('+DVBERR) START^FBNHAMI2  ;DBIA#: 5566
+ I +DVBERR Q
+ I DVBSSNR=1 D START^DVBACNH90(FBDT,DVBADLMTD) Q
+ D START^FBNHAMI2  ;DBIA#: 5566
  Q
  ;
 HFS() ; -- get hfs file name
@@ -423,11 +290,11 @@ REQSTAT ; Report #14 - Request Status by Date Range
  ; ISDELIM       : 0 (Standard format); 1 (Delimited format)
  ; ISNODT        : 0 (Use date range); 1 (Ignore date range)
  U IO
- N BEGDAT,ENDDAT,REQSTAT
+ N BEGDAT,ENDDAT,REQSTAT,ISDELIM,ISNODT   ;CAPRI-28635 JCS 08/06/2026
  S BEGDAT=$P(PARM,U,1),ENDDAT=$P(PARM,U,2)
  S REQSTAT=$P(PARM,U,3),ISDELIM=$P(PARM,U,4),ISNODT=$P(PARM,U,5)
  D VALDATE(BEGDAT),VALDATE(ENDDAT)
- D:('+DVBERR) REQSTAT^DVBARSBD(BEGDAT,ENDDAT,REQSTAT,ISDELIM,ISNODT)
+ D:('+DVBERR) REQSTAT^DVBARSBD(BEGDAT,ENDDAT,REQSTAT,ISDELIM,ISNODT,DVBSSNR)  ;CAPRI-28635 JCS 08/06/2026
  Q
  ;
 DVBA8861 ; Report #15 - Form 28-8861 Status Report
@@ -440,9 +307,35 @@ DVBA8861 ; Report #15 - Form 28-8861 Status Report
  ; DELIMTER - 0 (Standard format); 1 (Delimited format)
  ;
  U IO
- N BEGDAT,ENDDAT,REQSTAT
+ N BEGDAT,ENDDAT,ROSTAT,REQSTAT,DELIMTER
  S BEGDAT=$P(PARM,U,1),ENDDAT=$P(PARM,U,2)
  S ROSTAT=$P(PARM,U,3),REQSTAT=$P(PARM,U,4),DELIMTER=$P(PARM,U,5)
  D VALDATE(BEGDAT),VALDATE(ENDDAT)
- D:('+DVBERR) STATRPT^DVBA8861(BEGDAT,ENDDAT,ROSTAT,REQSTAT,DELIMTER)
+ D:('+DVBERR) STATRPT^DVBA8861(BEGDAT,ENDDAT,ROSTAT,REQSTAT,DELIMTER,DVBSSNR) ;CAPRI-28694 CP 8-20-26
+ Q
+ ;
+DVBACRRP ;CAPRI-21995 LT 12/02/2025 Report (#16-Reprint a 21-day Certificate for the MAS) RPC DVBAB REPORTS
+ N DVBSEL,SDATE,XDA,CONT
+ S DVBSEL=$P(PARM,"^",1),SDATE=$P(PARM,"^",2),XDA=$P(PARM,"^",3)
+ I "^D^N^"'[("^"_DVBSEL_"^") S DVBERR=1,^TMP("DVBA",$J,1)="0^Incorrect Data Type" Q
+ I DVBSEL="D" D  I DVBERR Q
+ . I SDATE="" S DVBERR=1,^TMP("DVBA",$J,1)="-1^Undefined Date" Q
+ . S %DT="X" S X=SDATE D ^%DT I Y<0 D  Q
+ . . S DVBERR=1,^TMP("DVBA",$J,1)="-1^Incorrect Date Format"
+ I DVBSEL="N" D  I DVBERR Q
+ . I XDA="" S DVBERR=1,^TMP("DVBA",$J,1)="-1^Undefined Patient IEN" Q
+ . I '$$FIND1^DIC(2,"","AX",XDA) S DVBERR=1,^TMP("DVBA",$J,1)="-1^Invalid Patient" Q
+ D INIT^DVBACRRP I 'CONT Q
+ U IO
+ D DATA^DVBACRRP
+ Q
+FIXLEN  ;Fix overflow length issue CAPRI-28635 JCS 08/06/2026
+ I $G(RPID)'=14 Q
+ N DVBIDX,DVBIDX2,DVBSTR
+ S (DVBIDX,DVBIDX2)=""
+ F  S DVBIDX=$O(^TMP("DVBA",$J,1,DVBIDX)) Q:DVBIDX=""  D
+ . F  S DVBIDX2=$O(^TMP("DVBA",$J,1,DVBIDX,"OVF",DVBIDX2)) Q:DVBIDX2=""  D
+ .. S DVBSTR=$G(^TMP("DVBA",$J,1,DVBIDX,"OVF",DVBIDX2))
+ .. K ^TMP("DVBA",$J,1,DVBIDX,"OVF",DVBIDX2)
+ .. I DVBSTR'="" S ^TMP("DVBA",$J,1,DVBIDX)=$G(^TMP("DVBA",$J,1,DVBIDX))_DVBSTR
  Q

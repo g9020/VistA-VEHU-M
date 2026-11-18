@@ -1,5 +1,5 @@
 DVBAB56 ;ALB/SPH - CAPRI READMISSION REPORT ; 3/22/12 8:34am
- ;;2.7;AMIE;**35,149,179**;Apr 10, 1995;Build 15
+ ;;2.7;AMIE;**35,149,179,258**;Apr 10, 1995;Build 27
  ;Per VHA Directive 2004-038, this routine should not be modified.
  ;
  ;Input: ZMSG      - Output Array for Re-Admission report (By Ref)
@@ -12,7 +12,8 @@ DVBAB56 ;ALB/SPH - CAPRI READMISSION REPORT ; 3/22/12 8:34am
  ;                    final EDATE in range so that XTMP global
  ;                    can be killed.
  ;Output: ^TMP("DVBAR",$J) contains delimited/non-delimited re-admission report
-STRT(ZMSG,BDATE,EDATE,DVBAH,DVBADLMTR)    ;
+ ;CAPRI-28675 BG 8/25/26
+STRT(ZMSG,BDATE,EDATE,DVBAH,DVBADLMTR,DVBSSNR)    ;
  N DVBAFNLDTE,SORTDT
  S DVBAFNLDTE=$S(+$G(DVBADLMTR):+$P(DVBADLMTR,"."),1:0)
  S DVBADLMTR=$S('+$G(DVBADLMTR):"",1:"^")

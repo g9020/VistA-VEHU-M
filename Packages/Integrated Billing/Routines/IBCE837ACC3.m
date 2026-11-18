@@ -1,5 +1,5 @@
-IBCE837ACC3 ;EDE/JWS - ACC consume X12 claim data ;
- ;;2.0;INTEGRATED BILLING;**770**;23-MAY-18;Build 119
+IBCE837ACC3 ;EDE/JWS - ACC consume X12 claim data ; Jun 06, 2023
+ ;;2.0;INTEGRATED BILLING;**770,855**;21-MAR-94;Build 8
  ;;Per VA Directive 6402, this routine should not be modified.
  Q
  ;
@@ -41,12 +41,19 @@ IBCE837ACC3 ;EDE/JWS - ACC consume X12 claim data ;
  . I SEG2="09" S $P(^TMP("IB837ACC",$J,"L",IBSLINE,0),"^",9)=$P(ARG(IBSEG),"*",2,5) Q  ;cond indicator/dme
  ; get date of service from 1st service line
  I $E(SEG,1,4)="DTP*" D  Q
+ . ;JWS;7/20/26;EBILL-7074;IB*2.0*855v1;need to handle range of dates for line level home infusions
  . I SEG2=472 D  Q
- .. N IBXDOS
+ .. N IBXDOS,X1
  .. I $P(ARG(IBSEG),"*",4)="" Q
  .. S IBXDOS=3_$E($P(ARG(IBSEG),"*",4),3,8),$P(^TMP("IB837ACC",$J,"L",IBSLINE,0),"^",14)=IBXDOS
- .. I $G(IBDOS)="" S (IBDOS,IBLDOS)=IBXDOS D SET^IBCE837ACC1(IBDOS,8),SET^IBCE837ACC1(IBLDOS,39) Q
- .. I $G(IBXDOS)>IBDOS S IBLDOS=IBXDOS D SET^IBCE837ACC1(IBLDOS,39)
+ .. I $P(SEG,"*",3)="RD8" S X1=$S($E($P(ARG(IBSEG),"*",4),10,11)=19:2,1:3)_$E($P(ARG(IBSEG),"*",4),12,17),$P(^TMP("IB837ACC",$J,"L",IBSLINE,0),"^",20)=X1
+ .. I $G(IBDOS)="" D  Q
+ ... I $P(SEG,"*",3)="D8" S (IBDOS,IBLDOS)=IBXDOS
+ ... I $P(SEG,"*",3)="RD8" S IBDOS=IBXDOS,IBLDOS=X1
+ ... D SET^IBCE837ACC1(IBDOS,8),SET^IBCE837ACC1(IBLDOS,39)
+ .. I $G(IBXDOS)>IBDOS D
+ ... I $G(IBLDOS),IBLDOS>IBXDOS Q
+ ... S IBLDOS=IBXDOS D SET^IBCE837ACC1(IBLDOS,39)
  .. Q
  . I SEG2=573 Q
  . I SEG2=441!(SEG2=139) S $P(^TMP("IB837ACC",$J,"L",IBSLINE,0),"^")=$P(ARG(IBSEG),"*",2),$P(^(0),"^",2)=$P(ARG(IBSEG),"*",4) Q

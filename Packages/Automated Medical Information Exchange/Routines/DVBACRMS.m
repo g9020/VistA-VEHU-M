@@ -1,6 +1,8 @@
 DVBACRMS ;ALB/GTS-557/THM - PRINT 21-DAY CERT FOR RO ;21 JUL 89
- ;;2.7;AMIE;**203**;Apr 10, 1995;Build 16
+ ;;2.7;AMIE;**203,258**;Apr 10, 1995;Build 27
  ;
+GO ;Called from RPC - CAPRI-28686 JCS 08/31/2026
+ S DVBSSNR=+$G(DVBSSNR) N DVBICN   ;CAPRI-28686 JCS 08/31/2026
  D DUZ2^DVBAUTIL G:$D(DVBAQUIT) KILL
  I '$D(^DVB(396,"AC",DVBAD2,"R")) W !!,*7,"There are no new 21-DAY CERTIFICATES to print.",! H 2 Q
  I $D(DUZ)#2=0 W !!,*7,"Your USER NUMBER is missing.  Call the site manager.",!! H 3 G KILL
@@ -28,8 +30,15 @@ CREATE ;CERTIFICATE CREATE
  I '$D(^DPT(DFN,0)) S DVBAON2="" Q
  S PNAM=$P(^DPT(DFN,0),U,1),SSN=$P(^(0),U,9),CNUM=$S($D(^DPT(DFN,.31)):$P(^(.31),U,3),1:"Unknown")
  S WARD=$P(^DVB(396,XDA,4),U,6),BED=$P(^(4),U,7),DCHGDT=$P(^(4),U,5),ADMDT=$P(^(0),U,4)
+ S DVBICN=$P($$ICNEDIPI^DVBASSNR1(DFN),U,1)  ;CAPRI-28686 JCS 08/31/2026
+ I DVBSSNR,SSN=CNUM S CNUM="Redacted SSN"   ;CAPRI-28686 JCS 08/31/2026
  U IO W:(IOST?1"C-".E)!($D(DVBAON2)) @IOF
- W !,FDT(0),?32,"REPORT OF CONTACT",!,?31,"21-DAY CERTIFICATE",?(80-11),"PAGE: 1",!,?(80-$L(HD1)\2),HD1,!!!!!!!,"Patient name: ",?16,PNAM,!,?9,"SSN: ",?16,SSN,?33,"Claim #: ",?43,CNUM,!!,?9,"Ward: ",?16,WARD,?30,"Bed: ",?36,BED,!!!
+ ;CAPRI-28686 JCS 08/31/2026 start
+ W !,FDT(0),?32,"REPORT OF CONTACT",!,?31,"21-DAY CERTIFICATE",?(80-11),"PAGE: 1",!,?(80-$L(HD1)\2),HD1,!!!!!!!,"Patient name: ",?16,PNAM
+ I 'DVBSSNR W !,?9,"SSN: ",?16,SSN
+ E  W !,?9,"ICN: ",?16,DVBICN
+ W ?33,"Claim #: ",?43,CNUM,!!,?9,"Ward: ",?16,WARD,?30,"Bed: ",?36,BED,!!!
+ ;CAPRI-28686 JCS 08/31/2026 end
  W "     The patient above has been hospitalized for 21 consecutive days ",!,"from " S Y=ADMDT X ^DD("DD") W Y," to " S Y=DCHGDT X ^DD("DD") W Y,", and the major diagnosis for",!,"this period is:",!!!
  K ^UTILITY($J,"W")
  F LINE=0:0 S LINE=$O(^DVB(396,XDA,3,LINE)) Q:LINE=""  S X=^(LINE,0),DIWL=5,DIWR=75,DIWF="NW" D ^DIWP
@@ -37,4 +46,8 @@ CREATE ;CERTIFICATE CREATE
  W !!?5,"R0C  119",!
  S DIE="^DVB(396,",DA=XDA,DR="6.82///P;6.85///"_DT_";6.89///"_OPER D ^DIE
  S DVBAON2=""
+ Q
+ ;
+START(DVBSSNR)  ;ENTRY POINT FOR RPC - CAPRI-28686 JCS 08/31/2026
+ D GO
  Q

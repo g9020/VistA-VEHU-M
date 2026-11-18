@@ -1,6 +1,6 @@
 IBCEM3 ;ALB/TMP - IB ELECTRONIC MESSAGE MGMNT ACTIONS ;18-AUG-1999
- ;;2.0;INTEGRATED BILLING;**137,155,320**;21-MAR-1994
- ;;Per VHA Directive 10-93-142, this routine should not be modified.
+ ;;2.0;INTEGRATED BILLING;**137,155,320,855**;21-MAR-1994;Build 8
+ ;;Per VA Directive 6402, this routine should not be modified.
  ;
 CANCEL(IBDA,IBIFN,IB364) ; Generic cancel bill action
  ; IBDA = entry selected from list (pass by reference-value is returned)
@@ -14,7 +14,14 @@ CANCEL(IBDA,IBIFN,IB364) ; Generic cancel bill action
  S (IBCAN,IBCE("EDI"))=1,Y=IBIFN
  I $G(IBCEAUTO) S IBCAN=2
  N IBQUIT
- D NOPTF^IBCC S:$P($G(^DGCR(399,IBIFN,0)),U,13)'=7 IBDA=""
+ D NOPTF^IBCC
+ S:$P($G(^DGCR(399,IBIFN,0)),U,13)'=7 IBDA=""
+ ;
+ I $P($G(^DGCR(399,IBIFN,0)),U,13)=7 D   ;WCJ;EBILL-5901;IB855
+ . N IBDA   ;WCJ;EBILL-5901;IB855
+ . S IBDA=""   ;WCJ;EBILL-5901;IB855
+ . D MFE^IBACCRPT(,IBIFN)   ;WCJ;EBILL-5901;IB855
+ ;
  I '$G(IBCEAUTO) D PAUSE^VALM1
 CANCELQ Q
  ;

@@ -1,5 +1,5 @@
 DGPFHLU1 ;ALB/RPM - PRF HL7 BUILD OBR SEGMENT ; 2/18/03
- ;;5.3;Registration;**425,951**;Aug 13, 1993;Build 135
+ ;;5.3;Registration;**425,951,1156**;Aug 13, 1993;Build 4
  ;;Per VA Directive 6402, this routine should not be modified.
  ;
  Q
@@ -48,6 +48,7 @@ OBRVAL(DGFLD,DGSET,DGPFA,DGPFAH,DGVAL) ;build OBR value array
  N DGADT   ;assignment date
  N DGORIG  ;originating site
  N DGOWN   ;assignment owner
+ N DGRVD   ;review date
  ;
  S DGRSLT=0
  I $G(DGFLD)]"",+$G(DGSET)>0,+$G(DGPFA("FLAG"))>0,+$G(DGPFAH("ASSIGN"))>0 D
@@ -64,6 +65,13 @@ OBRVAL(DGFLD,DGSET,DGPFA,DGPFAH,DGVAL) ;build OBR value array
  ..S DGADT=$$FMTHL7^XLFDT(+$$GETADT^DGPFAAH(+DGPFAH("ASSIGN")))
  ..S DGVAL(7)=$S(DGADT>0:DGADT,1:"")
  ..Q
+ .;DG*5.3*1156 include Review Date in OBR segment
+ .; seq 8 Review date
+ .I DGFLD[",8," D
+ ..S DGRVD=$$FMTHL7^XLFDT($P($G(DGPFA("REVIEWDT")),"^",1))
+ ..S DGVAL(8)=$S(DGRVD>0:DGRVD,1:"")
+ ..Q
+ .;end DG*5.3*1156
  .; seq 20 Filler field 1
  .I DGFLD[",20," D
  ..S DGOWN=+$G(DGPFA("OWNER"))

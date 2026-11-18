@@ -1,5 +1,5 @@
 DGPFHLQ ;ALB/RPM - PRF HL7 QRY/ORF PROCESSING ; 1/23/03
- ;;5.3;Registration;**425,650,951,1135,1148,1151**;Aug 13, 1993;Build 2
+ ;;5.3;Registration;**425,650,951,1135,1148,1151,1156**;Aug 13, 1993;Build 4
  ;;Per VA Directive 6402, this routine should not be modified.
  ;
 BLDQRY(DGDFN,DGICN,DGROOT,DGHL) ;Build QRY~R02 Message/Segments
@@ -157,7 +157,8 @@ BLDALLOB(DGROOT,DGAIENS,DGHL) ;build all OBRs and OBXs for a patient
  ..Q:'$$GETHIST^DGPFAAH($$GETLAST^DGPFAAH(DGAIEN),.DGPFAH,1)
  ..K LASTH M LASTH=DGPFAH
  ..;build OBR segment for this assignment
- ..S DGSTR="1,4,7,20,21"
+ ..;DG*5.3*1156 add REVIEW DATE to OBR.8
+ ..S DGSTR="1,4,7,8,20,21"
  ..S DGOBRSET=DGOBRSET+1
  ..S DGSEGSTR=$$OBR^DGPFHLU1(DGOBRSET,.DGPFA,.DGPFAH,DGSTR,.DGHL)
  ..Q:DGSEGSTR=""

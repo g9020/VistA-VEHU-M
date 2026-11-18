@@ -1,5 +1,5 @@
 DGPFHLF ;SHRPE/SGM - PRF REFRESH ASSIGNMENT ; Aug 21, 2018 11:30
- ;;5.3;Registration;**951**;Aug 13, 1993;Build 135
+ ;;5.3;Registration;**951,1156**;Aug 13, 1993;Build 4
  ;    Last edited: SHRPE/SGM - Nov 15,, 2018 14:25
  ;
  QUIT
@@ -46,8 +46,10 @@ RF ; Option: DGPF RECORD REFRESH
  . S DGWHO=$$OWNER I DGWHO<1 Q
  . I DGWHO=DGPFA("OWNER") Q
  . S DGPFA("OWNER")=DGWHO
- . I '$$ISDIV^DGPFUT(+DGWHO) S DGPFA("REVIEWDT")=""
- . I '$D(^DG(40.8,"APRF",+DGWHO)) S DGPFA("REVIEWDT")=""
+ . ;DG*5.3*1156 - Review Date should not be cleared but rather passed to the next owning site - commenting out lines below
+ . ;I '$$ISDIV^DGPFUT(+DGWHO) S DGPFA("REVIEWDT")=""
+ . ;I '$D(^DG(40.8,"APRF",+DGWHO)) S DGPFA("REVIEWDT")=""
+ . ;DG*5.3*1156 - End
  . Q
  ;
  ;   add or rest some DGPFA()

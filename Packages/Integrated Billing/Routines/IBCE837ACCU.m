@@ -1,5 +1,5 @@
-IBCE837ACCU ;EDE/JWS - ACC consume X12 claim data ;
- ;;2.0;INTEGRATED BILLING;**770**;23-MAY-18;Build 119
+IBCE837ACCU ;EDE/JWS - ACC consume X12 claim data ; Jun 06, 2023
+ ;;2.0;INTEGRATED BILLING;**770,855**;21-MAR-94;Build 8
  ;;Per VA Directive 6402, this routine should not be modified.
  ;
  ; Reference to $$OUTPTPR^SDUTL3(dfn) in ICR #1252
@@ -150,9 +150,12 @@ CHKINS(IBPATIEN,IBDOS,IBFT,IBINSNAME) ;
  . S IB35531=$O(^IBE(355.31,"B",IBCAT,0))
  . ; call eIns funct to see this insurance entry covers the claim type, if not skip
  . ;JWS;EBILL-3551;IB*2.0*770v7; remove check for insurance coverage indication for medicare only
- . I IBX'=".5",'$$PLCOV^IBCNSU3(IB3553,IBDOS,IB35531,0) Q
+ . ;JWS;7/16/26;EBILL-7013;IB*2.0*855v1;if no group plan, skip insurance. $$PLCOV will fail
+ . I IBX'=".5" Q:'+IB3553  I '$$PLCOV^IBCNSU3(IB3553,IBDOS,IB35531,0) Q
  . I IBX=".5",IBFT'=3,$F(IBGP,"PART A") Q
  . I IBX=".5",IBFT'=2,$F(IBGP,"PART B") Q
+ . ;JWS;7/16/26;EBILL-7085;IB*2.0*855v1;cleanup medicare ins handling, only Part A and Part B considered
+ . I IBX=".5",'$F(IBGP,"PART A"),'$F(IBGP,"PART B") Q
  . ;JWS;EBILL-5365;exclude ins with type-of-coverage CHAMPVA, MEDI-CAL, TRICARE, MEDICARE, MEDICAID
  . I $$TOC($P(IBINS(IBX1,0),"^")) Q
  . S IBINSNAME=$P($G(^DIC(36,$P(IBINS(IBX1,0),"^"),0)),"^")

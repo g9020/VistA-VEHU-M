@@ -1,7 +1,9 @@
-DVBCIUTL ;ALB/GTS-AMIE INSUFFICIENT RPT UTILITY RTN ; 11/14/94  9:15 AM
- ;;2.7;AMIE;**13,17,19,149,184,185,192**;Apr 10, 1995;Build 15
+DVBCIUTL ;ALB/GTS/JCS-AMIE INSUFFICIENT RPT UTILITY RTN ; 11/14/94  9:15 AM
+ ;;2.7;AMIE;**13,17,19,149,184,185,192,258**;Apr 10, 1995;Build 27
  ;Per VHA Directive 2004-038, this routine should not be modified.
- ;
+ ;Reference to field #991.01 in File #2 in ICR #5571
+ ;Reference to DEM^VADPT in ICR #10061
+ ;Reference to field #11 in #391.91 in ICR #7655
  ;** Version Changes
  ;   2.7 - New routine (Enhc 15)
  ;
@@ -36,10 +38,11 @@ CAPDETHD ;** CAPRI Detailed Report header
  K TVAR
  Q
  ;
+ ;CAPRI-25097;CRA;06/10/26
 DETHDLIM ;Print Report Header in delimited format
  S ^TMP("INSUFF",$J,MSGCNT)="Detailed Insufficient Exam Report"_$C(13),MSGCNT=MSGCNT+1
  S ^TMP("INSUFF",$J,MSGCNT)="FOR DATE RANGE: "_STRTDT_" TO "_LSTDT_$C(13)_$C(13),MSGCNT=MSGCNT+1
- S ^TMP("INSUFF",$J,MSGCNT)="Reason"_DVBADLMTR_"Exam"_DVBADLMTR_"Provider"_DVBADLMTR_"Exam Date"_DVBADLMTR_"Patient Name"_DVBADLMTR_"SSN"_DVBADLMTR
+ S ^TMP("INSUFF",$J,MSGCNT)="Reason"_DVBADLMTR_"Exam"_DVBADLMTR_"Provider"_DVBADLMTR_"Exam Date"_DVBADLMTR_"Patient Name"_DVBADLMTR_$S(DVBSSNR=1:"Patient ID",1:"SSN")_DVBADLMTR
  S ^TMP("INSUFF",$J,MSGCNT)=^TMP("INSUFF",$J,MSGCNT)_"Claim #"_DVBADLMTR_"Claim Type"_DVBADLMTR_"Special Consideration(s)"_DVBADLMTR_"Priority of Exam"_DVBADLMTR
  S ^TMP("INSUFF",$J,MSGCNT)=^TMP("INSUFF",$J,MSGCNT)_"Cancellation Information"_DVBADLMTR_"Cancellation Reason"_$C(13),MSGCNT=MSGCNT+1
  Q
@@ -63,7 +66,7 @@ EXMOUT ;** Output exam information for reason/type
  ..;D DETHD
  ..D RESOUT
  ..W !
- ..D TYPEOUT
+ ..;D TYPEOUT
  ..S (DVBARSPT,DVBAXMPT)=""
  I '$D(GETOUT) DO
  .I '$D(DVBARSPT) DO
@@ -71,7 +74,7 @@ EXMOUT ;** Output exam information for reason/type
  ..S DVBARSPT=""
  .I '$D(DVBAXMPT) DO
  ..W !
- ..D TYPEOUT
+ ..;D TYPEOUT
  ..S DVBAXMPT=""
  .S (DVBARQDT,DVBAXDT,DVBAXRS)=""
  .S REQDA=$P(^DVB(396.4,XMDA,0),U,2) ;*REQDA of PRIORITY Insuf 2507
@@ -89,8 +92,19 @@ EXMOUT ;** Output exam information for reason/type
  ..S DVBACMND="F  S DVBAORXM=$O(^DVB(396.4,""ARQ"_REQDA_""","_DVBAXMTP_",DVBAORXM)) Q:DVBAORXM=""""  Q:$D(^DVB(396.4,""APS"","_DFN_","_DVBAXMTP_",""C"",DVBAORXM))"
  ..X DVBACMND ;**Return DA of original, insuff exam
  .S DVBANAME=$P(^DPT(DFN,0),U,1)
- .D DEM^VADPT I $G(VADM(1))'="" S DVBASSN=$S(DVBADLMTR=",":$P($G(VADM(2)),U,2),1:$P($G(VADM(2)),U,1))
+ .;CAPRI-25097;CRA;06/10/26 SSNR with toggle
+ .I DVBSSNR=1 D
+ ..S DVBAIDS=$$GET1^DIQ(2,DFN_",",991.01,"I"),DVBAIDLB=""
+ ..I DVBAIDS'="" S DVBAIDLB="ICN"
+ ..I DVBAIDS="" D EDIPIQ^DVBCENQ(.DVBEDPRT,DFN) S:DVBEDPRT'=0&(DVBEDPRT'="") DVBAIDS=DVBEDPRT,DVBAIDLB="EDIPI"
+ ..K DVBEDPRT
+ .I DVBSSNR'=1 D  ;Legacy SSN
+ ..S DVBAIDS=$P($G(^DPT(DFN,0)),U,9),DVBAIDLB=""
+ .;Output the header after DFN and ID's are resolved
+ .D TYPEOUT
  .S DVBACNUM="" S:$D(^DPT(DFN,.31)) DVBACNUM=$P(^DPT(DFN,.31),U,3)
+ .S DVBSSN=$P($G(^DPT(DFN,0)),U,9)
+ .S:DVBSSNR=1&(DVBACNUM'="")&(DVBACNUM=DVBSSN) DVBACNUM="Redacted SSN"
  .I DVBAORXM'="",($D(^DVB(396.4,DVBAORXM,0))) S DVBAORDT=$P(^DVB(396.4,DVBAORXM,0),U,6)
  .I DVBAORXM'="",('$D(^DVB(396.4,DVBAORXM,0))) S (DVBAORDT,DVBADTE)=""
  .S:DVBAORXM="" (DVBAORDT,DVBADTE)=""
@@ -108,21 +122,23 @@ EXMOUT ;** Output exam information for reason/type
  .W:$L(DVBAORPV)>$L(DVBAORP1) "**" ;**Indicate that Dr.'s Name truncated
  .W ?20,DVBADTE,?32,DVBANAM1
  .W:$L(DVBANAME)>$L(DVBANAM1) "**" ;**Indicate that Vet's Name truncated
- .W ?52,DVBASSN,?66,DVBACNUM
+ .W ?52,DVBAIDS,?66,DVBACNUM
  .W !,?2,"Claim Type: "_DVBCTW,!,?2,"Special Consideration(s): "_DVBSCWA,!,?2,"Priority Of Exam: "_DVBPOX
  .I DVBAXDT]"" D
  ..W !,"Exam request of "_DVBARQDT_" to correct insufficiency was cancelled on "_DVBAXDT_"."
  ..W !,"Reason: "_DVBAXRS_"."
- K DVBAA,DVBABIEN,DVBSC,DVBSCC,DVBSCN,DVBSCNS,DVBSCW,DVBSCWA,DVBPOX,DVBPOXID
+ K DVBAA,DVBABIEN,DVBSC,DVBSCC,DVBSCN,DVBSCNS,DVBSCW,DVBSCWA,DVBPOX,DVBPOXID,DVBAIDS
  Q
  ;
+ ;CAPRI-25097;CRA;06/10/2026
 DETDELIM ; Print details of Insufficient Exams
- ; Reason,Exam,Provider,Exam Date,Patient Name,SSN,Claim #,Claim Type,Special Consideration(s),Priority of Exam
+ ; Reason,Exam,Provider,Exam Date,Patient Name,Patient Identifiers,Claim #,Claim Type,Special Consideration(s),Priority of Exam
  I $D(^TMP("INSUFF",$J,MSGCNT)) D
- .S ^TMP("INSUFF",$J,MSGCNT)=^TMP("INSUFF",$J,MSGCNT)_""""_DVBAORPV_""""_DVBADLMTR_DVBADTE_DVBADLMTR_""""_DVBANAME_""""_DVBADLMTR_DVBASSN_DVBADLMTR
+ .S ^TMP("INSUFF",$J,MSGCNT)=^TMP("INSUFF",$J,MSGCNT)_""""_DVBAORPV_""""_DVBADLMTR_DVBADTE_DVBADLMTR_""""_DVBANAME_""""_DVBADLMTR_$S(DVBAIDS="":"",DVBAIDLB="":DVBAIDS,1:DVBAIDLB_$C(58,32)_DVBAIDS)_DVBADLMTR
  .S ^TMP("INSUFF",$J,MSGCNT)=^TMP("INSUFF",$J,MSGCNT)_$C(160)_DVBACNUM_DVBADLMTR_DVBCTW_DVBADLMTR_""""_DVBSCWA_""""_DVBADLMTR_DVBPOX_"" Q
  I '$D(^TMP("INSUFF",$J,MSGCNT)) D
- .S ^TMP("INSUFF",$J,MSGCNT)=DVBADLMTR_DVBADLMTR_""""_DVBAORPV_""""_DVBADLMTR_DVBADTE_DVBADLMTR_""""_DVBANAME_""""_DVBADLMTR_DVBASSN_DVBADLMTR_$C(160)_DVBACNUM_DVBADLMTR_DVBCTW_DVBADLMTR_""""_DVBSCWA_""""_DVBADLMTR_DVBPOX_""
+ .S ^TMP("INSUFF",$J,MSGCNT)=DVBADLMTR_DVBADLMTR_""""_DVBAORPV_""""_DVBADLMTR_DVBADTE_DVBADLMTR_""""_DVBANAME_""""_DVBADLMTR_$S(DVBAIDS="":"",DVBAIDLB="":DVBAIDS,1:DVBAIDLB_$C(58,32)_DVBAIDS)_DVBADLMTR
+ .S ^TPM("INSUFF",$J,MSGCNT)=^TMP("INSUFF",$J,MSGCNT)_$C(160)_DVBACNUM_DVBADLMTR_DVBCTW_DVBADLMTR_""""_DVBSCWA_""""_DVBADLMTR_DVBPOX_""
  Q
  ;
 DETITEMS ; Print final exam details
@@ -138,7 +154,7 @@ RESOUT ;** Output the Reason
 TYPEOUT ;** Output the Exam
  I DVBADLMTR="," D TYPEDLIM Q 
  W !,"Exam: ",$P(^DVB(396.6,$P(^DVB(396.4,XMDA,0),U,3),0),U,2)
- W !,"Provider",?20,"Exam Dt",?32,"Patient Name",?52,"SSN",?66,"Claim #"
+ W !,"Provider",?20,"Exam Dt",?32,"Patient Name",?52,$S(DVBSSNR=1:DVBAIDLB,1:"SSN"),?66,"Claim #"
  Q
  ;
 TYPEDLIM ; ** Output the delimited Exam 
@@ -237,7 +253,7 @@ SPEC ;SPECIAL CONSIDERATION(S) FOR A 2507 REQUEST
  S DVBAA=$P(^DVB(396.3,DVBABIEN,8,0),U,4)
  S (DVBSC,DVBCNT)=0 F  S DVBSC=$O(^DVB(396.3,DVBABIEN,8,DVBSC)) Q:'DVBSC  D
  .S DVBSCN=$P(^DVB(396.3,DVBABIEN,8,DVBSC,0),U,1)
- .S DVBSCW(DVBSC)=$G(^DVB(396.25,DVBSCN,0))
+ .S DVBSCW(DVBSC)=$P($G(^DVB(396.25,DVBSCN,0)),U,1)  ;CAPRI-31064 JCS 10/05/2026
  .S DVBCNT=DVBCNT+1
  .I (DVBCNT'=DVBAA) S:$D(DVBSCW(DVBSC)) DVBSCW(DVBSC)=DVBSCW(DVBSC)_","
  S DVBX="" F  S DVBX=$O(DVBSCW(DVBX)) Q:'DVBX  S DVBSCWA=DVBSCWA_DVBSCW(DVBX)

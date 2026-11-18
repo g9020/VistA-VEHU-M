@@ -1,5 +1,5 @@
 DGPFAA ;ALB/RPM,ASMR/JD - PRF ASSIGNMENT API'S ; 11/16/16 6:47pm
- ;;5.3;Registration;**425,921,951,1005**;Aug 13, 1993;Build 57
+ ;;5.3;Registration;**425,921,951,1005,1156**;Aug 13, 1993;Build 4
  ;    Last edited: SHRPE/SGM - Sep 26, 2018 17:06
  ;
  ;   DE2813 - JD - 10/28/15
@@ -175,15 +175,17 @@ STOASGN(DGPFA,DGPFERR,DGPFUV) ;
  . S DGFDA(26.13,DGIENS,.04)=DGFLD("OWNER")
  . S DGFDA(26.13,DGIENS,.05)=DGFLD("ORIGSITE")
  . ;
+ . ;DG*5.3*1156 - comment out code to calculate review date as it is now being passed
  . ;only touch REVIEW DATE (#.06) field if "REVIEWDT" is passed
  . ;if called from REFRESH option re-evaluate - DG*5.3*951
- . S X=DGFLD("ACTION") I (X=7)!(X=8) D
- . . I '$$ISDIV^DGPFUT(DGFLD("OWNER")) S DGFLD("REVIEWDT")="" Q
- . . I 'DGFLD("STATUS") S DGFLD("REVIEWDT")="" Q
- . . I +$G(DGCUR("REVIEWDT")) Q
- . . ;calculate the default review date
- . . S DGFLD("REVIEWDT")=$$GETRDT^DGPFAA3(DGFLD("FLAG"),$$NOW^XLFDT)
- . . Q
+ . ;S X=DGFLD("ACTION") I (X=7)!(X=8) D
+ . ;. I '$$ISDIV^DGPFUT(DGFLD("OWNER")) S DGFLD("REVIEWDT")="" Q
+ . ;. I 'DGFLD("STATUS") S DGFLD("REVIEWDT")="" Q
+ . ;. I +$G(DGCUR("REVIEWDT")) Q
+ . ;. ;calculate the default review date
+ . ;. S DGFLD("REVIEWDT")=$$GETRDT^DGPFAA3(DGFLD("FLAG"),$$NOW^XLFDT)
+ . ;. Q
+ . ;DG*5.3*1156 end
  . I $D(DGFLD("REVIEWDT")) S DGFDA(26.13,DGIENS,.06)=DGFLD("REVIEWDT")
  . ;
  . I $D(DGFLD("NARR")) S DGFDA(26.13,DGIENS,1)=$NA(DGFLD("NARR"))

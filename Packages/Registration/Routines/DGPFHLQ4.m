@@ -1,5 +1,5 @@
 DGPFHLQ4 ;ALB/RPM - PRF HL7 ORF PROCESSING ; 12/13/04
- ;;5.3;Registration;**425,650,951**;Aug 13, 1993;Build 135
+ ;;5.3;Registration;**425,650,951,1156**;Aug 13, 1993;Build 4
  ;;Per VA Directive 6402, this routine should not be modified.
  ;
 PARSORF(DGWRK,DGHL,DGROOT,DGMSG) ;Parse ORF~R04 Message/Segments
@@ -16,6 +16,7 @@ PARSORF(DGWRK,DGHL,DGROOT,DGMSG) ;Parse ORF~R04 Message/Segments
  ;             OBRsetID,"FLAG"
  ;             OBRsetID,"NARR",line#
  ;             OBRsetID,"OWNER"
+ ;             OBRsetID,"REVIEWDT"
  ;             "ACKCODE" - acknowledgment code ("AA","AE","AR")
  ;             "ICN"     - patient's Integrated Control Number
  ;             "MSGDTM"  - message creation date/time in FileMan format
@@ -133,6 +134,7 @@ OBR(DGSEG,DGCS,DGRS,DGSS,DGORF,DGERR) ;
  ;     DGORF(setid,"FLAG") - FLAG NAME  (.02) field, file #26.13
  ;    DGORF(setid,"OWNER") - OWNER SITE (.04) field, file #26.13
  ; DGORF(setid,"ORIGSITE") - ORIGINATING SITE (.05) field, file #26.13
+ ; DGORF(setid,"REVIEWDT) - REVIEW DATE (.06) field, file #26.13
  ;          DGORF("SETID") - OBR segment Set ID
  ;                   DGERR - undefined on success, error array on failure
  ;                    format: DGERR(seg_id,sequence,fld_pos)=error code
@@ -146,6 +148,9 @@ OBR(DGSEG,DGCS,DGRS,DGSS,DGORF,DGERR) ;
  .S @DGORF@(DGSETID,"FLAG")=PRFFLG_";DGPF(26.15,"
  .S @DGORF@(DGSETID,"OWNER")=$$IEN^XUAF4($G(DGSEG(20)))
  .S @DGORF@(DGSETID,"ORIGSITE")=$$IEN^XUAF4($G(DGSEG(21)))
+ .;DG*5.3*1156 - receive REVIEW DATE to file
+ .S @DGORF@(DGSETID,"REVIEWDT")=$$HL7TFM^XLFDT($G(DGSEG(8)))
+ .;DG*5.3*1156 end
  .Q
  Q
  ;

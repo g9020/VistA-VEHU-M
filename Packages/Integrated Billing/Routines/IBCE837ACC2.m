@@ -1,5 +1,5 @@
-IBCE837ACC2 ;EDE/JWS - ACC consume X12 claim data ;
- ;;2.0;INTEGRATED BILLING;**770**;23-MAY-18;Build 119
+IBCE837ACC2 ;EDE/JWS - ACC consume X12 claim data ; Jun 06, 2023
+ ;;2.0;INTEGRATED BILLING;**770,855**;21-MAR-94;Build 8
  ;;Per VA Directive 6402, this routine should not be modified.
  ;
  ; Reference to D DUZ^XUP(IBREG) in ICR #4129
@@ -136,8 +136,16 @@ CREATE(IBDFN,IBFT,IBIO,IBDIV) ; creates the K# claim
  .. ;JWS;12/16/2024;EBILL-3551;IB*2.0*770v16a;if no line level DOS, stuff claim level
  .. S XD=$G(^TMP("IB837ACC",$J,"L",XP,"SV1")) Q:XD=""  S XD0=$G(^(0)) S:$P(XD0,"^",14)="" $P(XD0,"^",14)=$G(IBDOS) I $P(XD0,"^",14)'="" S XDOS($P(XD0,"^",14))=""
  .. S XPC=$P($P(XD,"*",2),":",2) I XPC="" Q
+ .. ;JWS;7/20/26;EBILL-7074;IB*2.0*855v1;need to handle range of dates for line level home infusions
+ .. I $P(XD0,"^",14)'="",$P(XD0,"^",20)'="" D
+ ... N I,X,X1,X2
+ ... S X2=$P(XD0,"^",14),X1=$P(XD0,"^",20)
+ ... D ^%DTC I X=0 Q
+ ... F I=1:1:X S X1=$$FMADD^XLFDT($P(XD0,"^",14),I) I X1 S XDOS(X1)=""
+ ... Q 
  .. ;JWS;9/29/25;change $O of ^ICPT("B" to $$FIND1^DIC
- .. S XPCPTR=$$FIND1^DIC(81,,"X",XPC,"B") I XPCPTR="" Q
+ .. ;JWS;7/16/26;EBILL-7088;IB*2.0*855v1;change quit conditional
+ .. S XPCPTR=$$FIND1^DIC(81,,"X",XPC,"B") I +XPCPTR=0 Q
  .. S XPOS=$P($G(^TMP("IB837ACC",$J)),"^",6),XPOS=$$FIND1^DIC(353.1,,,XPOS) I XPOS="" S XPOS=$$FIND1^DIC(353.1,,,11)
  .. S XPAY=$P($G(^TMP("IB837ACC",$J,"L",XP,0)),"^",6) I $J(XPAY,"",2)="0.00" S XPAY="0.01"
  .. I $D(^TMP("IB837ACC",$J,"L",XP,"LIN")) S IBNDC=$P(^("LIN"),"*",2),IBNDC=$E(IBNDC,1,5)_"-"_$E(IBNDC,6,9)_"-"_$E(IBNDC,10,11)
@@ -178,7 +186,8 @@ CREATE(IBDFN,IBFT,IBIO,IBDIV) ; creates the K# claim
  .. S XD=$G(^TMP("IB837ACC",$J,"L",XP,"SV2")) Q:XD=""  S XD0=$G(^(0)) S:$P(XD0,"^",14)="" $P(XD0,"^",14)=$G(IBDOS) I $P(XD0,"^",14)'="" S XDOS($P(XD0,"^",14))=""
  .. S XPC=$P($P(XD,"*",3),":",2) I XPC="" Q
  .. ;JWS;9/29/25;changed $O(^ICPT("B" to $$FIND1^DIC
- .. S XPCPTR=$$FIND1^DIC(81,,"X",XPC,"B") I XPCPTR="" Q
+ .. ;JWS;7/16/26;EBILL-7088;IB*2.0*855v1;change quit condition
+ .. S XPCPTR=$$FIND1^DIC(81,,"X",XPC,"B") I +XPCPTR=0 Q
  .. S XPOS=$P($G(^TMP("IB837ACC",$J)),"^",6),XPOS=$$FIND1^DIC(353.1,,,XPOS) I XPOS="" S XPOS=$$FIND1^DIC(353.1,,,11)
  .. I $D(^TMP("IB837ACC",$J,"L",XP,"LIN")) S IBNDC=$P(^("LIN"),"*",2),IBNDC=$E(IBNDC,1,5)_"-"_$E(IBNDC,6,9)_"-"_$E(IBNDC,10,11)
  .. I $D(^TMP("IB837ACC",$J,"L",XP,"CTP")) S IBNDCU=$P(^("CTP"),"*"),IBNDCUM=$P(^("CTP"),"*",2)

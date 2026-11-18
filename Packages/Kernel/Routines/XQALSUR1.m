@@ -1,27 +1,35 @@
-XQALSUR1 ;ISC-SF.SEA/JLI - SURROGATES FOR ALERTS ; Jul 13, 2021@11:01
- ;;8.0;KERNEL;**366,443,602,730,754**;Jul 10, 1995;Build 0
+XQALSUR1 ;ISC-SF.SEA/JLI - SURROGATES FOR ALERTS ; May 03, 2025@11:01
+ ;;8.0;KERNEL;**366,443,602,730,754,822**;Jul 10, 1995;Build 3
  ;Per VHA Directive 2004-038, this routine should not be modified
  Q
 RETURN(XQAUSER) ; P366 - return alerts to the user
- N XQAI,X0,XQASTRT,XQASURO,XQAEND
- ; identify periods in the surrogate multiple that haven't been returned
+ N XQAI,X0,XQASTRT,XQASURO,XQASURO1,XQAEND
+ L +^XTV(8992,XQAUSER):DILOCKTM ;p822 enforce synchronization of multiple user sessions
+ ; identify expired surrogate periods (start & end date/time, surrogate)
  F XQAI=0:0 S XQAI=$O(^XTV(8992,XQAUSER,2,"AC",1,XQAI)) Q:XQAI'>0  D
- . I '$D(^XTV(8992,XQAUSER,2,XQAI,0)) K ^XTV(8992,XQAUSER,2,"AC",1,XQAI) Q  ;p754 somebody removed surr by gbl kill, cleanup
- . S X0=$G(^XTV(8992,XQAUSER,2,XQAI,0)) Q:$P(X0,U,4)'=1  ; P754
- . S XQASTRT=$P(X0,U) S XQAEND=$P(X0,U,3)
- . ; and clear the flag indicating we need to restore these alerts
+ . I '$D(^XTV(8992,XQAUSER,2,XQAI,0)) K ^XTV(8992,XQAUSER,2,"AC",1,XQAI) Q  ;p754,p822 remove if Lock works
+ . S X0=$G(^XTV(8992,XQAUSER,2,XQAI,0)) Q:$P(X0,U,4)'=1  ; P754,p822 remove Quit if Lock works
+ . S XQASTRT=$P(X0,U),XQAEND=$P(X0,U,3),XQASURO1=$P(X0,U,2) ;p822 transitive surrogates
+ . ;p822 restore unprocessed alerts to original initial recipient considering transitive surrogates
+ . N RECIP F RECIP=XQAUSER,XQASURO1 D PUSHBACK(RECIP,XQASTRT,XQAEND)
+ . ; and clear the flag indicating we need to restore these alerts. p822 moved to the end
  . N XQAFDA S XQAFDA(8992.02,XQAI_","_XQAUSER_",",.04)="@" D FILE^DIE("","XQAFDA")
- . ; restore alerts to intended user, remove from surrogate if completed (i.e., no other surrogates and not intended recipient)
- . D PUSHBACK(XQAUSER,XQASTRT,XQAEND)
  . Q
+ L -^XTV(8992,XQAUSER) ;p822
  Q
  ;
 PUSHBACK(XQAUSER,XQASTRT,XQAEND) ; P366 - identify alerts in alert tracking file for return and return them
- N XQAINIT,XQAI,X0,X30,XNOSURO,XQADT,XQAJ,XQAK,XQAL,XQAOTH,XQASUROP
+ N XQAINIT,XQAI,X0,X30,XNOSURO,XQADT,XQAJ,XQAK,XQAL,XQAOTH,XQASUROP,XQAORIG
  S XQAINIT=$$FIND1^DIC(8992.2,,"X","INITIAL RECIPIENT")
+ ; For each alert (XQAI) received by XQAUSER between XQASTRT and XQAEND 
  F XQADT=XQASTRT-.0000001:0 S XQADT=$O(^XTV(8992.1,"AUD",XQAUSER,XQADT)) Q:XQADT'>0  Q:XQADT>XQAEND  F XQAI=0:0 S XQAI=$O(^XTV(8992.1,"AUD",XQAUSER,XQADT,XQAI)) Q:XQAI'>0  D
- . S XQAJ=$O(^XTV(8992.1,XQAI,20,"B",XQAUSER,0)) Q:XQAJ'>0
+ . ;S XQAJ=$O(^XTV(8992.1,XQAI,20,"B",XQAUSER,0)) Q:XQAJ'>0 ; XQAUSER as recipient (XQAJ)
+ . ;p822 Find original INITIAL RECIPIENT for this alert. Consider transitive surrogates
+ . S XQAJ=$$INITRCP(XQAI) Q:XQAJ'>0
+ . S XQAORIG=XQAUSER,XQAUSER=$P(XQAJ,U,2),XQAJ=$P(XQAJ,U)
+ . ; have intial recipient (XQAUSER,XQAJ) and surrogate (XQASURO1) with alert
  . N XSURO,XNOSURO,XQAID S XNOSURO=0,XQAID=$P(^XTV(8992.1,XQAI,0),U)
+ . ; For each recipient type (XQAK) of XQAUSER (XQAJ), determine if received by initial-recipient (XNOSURO=1), or by surrogate (XNOSURO=0)
  . F XQAK=0:0 S XQAK=$O(^XTV(8992.1,XQAI,20,XQAJ,1,"B",XQAK)) Q:XQAK'>0  F XQAL=0:0 S XQAL=$O(^XTV(8992.1,XQAI,20,XQAJ,1,"B",XQAK,XQAL)) Q:XQAL'>0  D
  . . S X0=^XTV(8992.1,XQAI,20,XQAJ,1,XQAL,0) S:$P(X0,U,2)>0 XSURO($P(X0,U,2))="" S:$P(X0,U,2)'>0 XNOSURO=1 ; sent to XSURO as surrogate
  . . Q
@@ -47,6 +55,23 @@ PUSHBACK(XQAUSER,XQASTRT,XQAEND) ; P366 - identify alerts in alert tracking file
  . . Q
  . Q
  Q
+ ;
+INITRCP(ALERT) ;
+ ; Find INITIAL Recipient who had a surrogate at the time
+ ; B REGULAR RECIPIENT TYPE  (8992.111,.01)
+ N INITREC,I,J,NPFIEN,RECPT
+ Q:$G(ALERT)'>0 "0^undefined parameter"
+ S INITREC=1,RECPT=0,NPFIEN=0 ; INITIAL-RECIPIENT type
+ S I=0 F  S I=$O(^XTV(8992.1,ALERT,20,I)) Q:I'>0  D  Q:RECPT>0
+ . S J=0 F  S J=$O(^XTV(8992.1,ALERT,20,I,1,"B",INITREC,J)) Q:J'>0  D  Q:RECPT>0
+ . . S:'$D(^XTV(8992.1,ALERT,20,I,3)) RECPT=I
+ Q:RECPT'>0 "0^No initial recipient found"
+ ; Find NPF IEN
+ S I=0 F  S I=$O(^XTV(8992.1,ALERT,20,"B",I)) Q:I'>0  D  Q:NPFIEN>0
+ . S J=0 F  S J=$O(^XTV(8992.1,ALERT,20,"B",I,J)) Q:J'>0  D  Q:NPFIEN>0
+ . . S:J=RECPT NPFIEN=I
+ Q:NPFIEN'>0 "0^IEN not found in NPF"
+ Q RECPT_"^"_NPFIEN
  ;
 SUROLIST(XQAUSER,XQALIST) ; returns for XQAUSER a list of current and/or future surrogates in XQALIST
  ;  usage  D SUROLIST^XQALSUR1(DUZ,.XQALIST)
@@ -143,9 +168,10 @@ SURRO11 ;
  ;
  ; P366 - added OPTIONAL second and third arguments to permit deletion of a specific pending surrogate and start date
 REMVSURO(XQAUSER,XQALSURO,XQALSTRT) ; SR - ends the currently active surrogate relationship
- I $G(XQAUSER)'>0 Q
+ Q:$G(XQAUSER)'>0
  S XQALSURO=$G(XQALSURO),XQALSTRT=$G(XQALSTRT)
  N XQALFM,XQALXREF,XQALSTR1,XQALSUR1,XQALNOW,XQALEND,XQA0
+ L +^XTV(8992,XQAUSER):DILOCKTM ;p822 enforce synchronization of multiple user sessions
  D CHEKSUBS^XQALSUR2(XQAUSER)
  S XQALSUR1=+$P($G(^XTV(8992,XQAUSER,0)),U,2) S:XQALSURO'>0 XQALSURO=XQALSUR1
  S XQALSTR1=$P($G(^XTV(8992,XQAUSER,0)),U,3) S:XQALSTRT'>0 XQALSTRT=XQALSTR1
@@ -155,6 +181,7 @@ REMVSURO(XQAUSER,XQALSURO,XQALSTRT) ; SR - ends the currently active surrogate r
  . Q
  S XQALSURO=$$CURRSURO^XQALSURO(XQAUSER) ; make sure current surrogate is updated if necessary.
  D CLEANUP^XQALSUR2(XQAUSER) ;p602 clean up surrogate history (moved from SR. RETURN)
+ L -^XTV(8992,XQAUSER) ;p822
  Q
  ;
 DELETENT(XQAUSER,XQALXREF,XQALSURO,XQALSTRT,XQALSUR1,XQALSTR1,XQALEND) ;

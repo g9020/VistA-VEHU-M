@@ -1,0 +1,125 @@
+DVBACNH90 ;ALB/CRA - CNH Stays in Excess 90 days ;7/21/2026 11:11
+ ;;2.7;AMIE;**258**;APR 10, 1995;Build 27
+ ; Per VHA Directive 6402 this routine should not be modified
+ ; Reference to CLOSE^FBAAUTL in ICR #
+ ; Reference to FMDIFF^XLFDT in ICR #10103
+ ; Reference to DEM^VADPT in ICR #10061
+ ; Reference to 991.01 in File #2 in ICR #5571
+ ; Reference to field #11 in #391.91 in ICR #7655
+ ; Reference to DATX^XLFDT in ICR #10103
+ ; Reference to 161.2 in ICR #5778
+ Q
+ ;
+ ; Called from CNHSE90D^DVBAB82, DVBAB REPORTS RPC
+START(DVBDT,DVBADLMTD)  ;CAPRI-28685;CRA;7/20/2026
+ N DVBADM,DVBASSOC,DVBCHK,DVBHD,DVBUL,DVBOUT
+ K ^TMP($J,"DVBACNH90")
+ S DVBHD="=",$P(DVBHD,"=",92)="="
+ S DVBUL="-",$P(DVBUL,"-",37)="-"
+ U IO
+ W:$E(IOST,1,2)["C-" @IOF D HEADER
+ ; Traverse through admissions for discharge on/before date
+ S (DVBADM,DVBASSOC)=0
+ F  S DVBADM=$O(^FBAACNH("AC",DVBADM)) Q:'DVBADM  D
+ . S DVBCHK=0
+ . F  S DVBASSOC=$O(^FBAACNH("AC",DVBADM,DVBASSOC)) Q:'DVBASSOC  D
+ . . Q:DVBADM=DVBASSOC
+ . . N DVBNODE,DVBTYPE,DVBDDT
+ . . S DVBNODE=$G(^FBAACNH(DVBASSOC,0)),DVBTYPE=$P(DVBNODE,"^",3)
+ . . Q:DVBTYPE'="D"
+ . . S DVBDDT=$P(DVBNODE,"^")
+ . . I DVBDDT'>DVBDT S DVBCHK=1
+ . I DVBCHK=0 D SET
+ . Q
+ D OUTPUT
+ D END
+ Q
+ ;
+SET ;build row into tmp
+ N DVBNODE,DVBADT,DVBLOS,DFN,DVBPNAM,DVBID,DVBNAM,DVBVIEN
+ S DVBNODE=$G(^FBAACNH(DVBADM,0))
+ S DVBADT=+DVBNODE
+ Q:'DVBADT
+ S DVBLOS=$$FMDIFF^XLFDT(DVBDT,DVBADT,1)  ;Length of stay
+ Q:DVBLOS<90
+ S DFN=$P(DVBNODE,"^",2)
+ Q:'$G(DFN)
+ S DVBPNAME=$$GET1^DIQ(2,DFN_",",.01,"I")  ;Patient name
+ Q:DVBPNAME=""
+ S DVBID=$$IDPULL(DFN)
+ S DVBVIEN=$P(DVBNODE,"^",9)  ;Vendor IEN
+ S DVBVNAME=$$GET1^DIQ(161.2,+DVBVIEN_",",.01,"I")  ;Vendor name
+ ; Build row values for TMP
+ S ^TMP($J,"DVBACNH90","FBSTAY",DVBPNAME,DFN)=DVBID_"^"_DVBADT_"^"_DVBVNAME_"^"_DVBLOS_"^"_DFN
+ Q
+ ;
+IDPULL(DFN)  ;Patient ICN, EDIPI fallback
+ N DVBICN,DVBEDPRT
+ S DVBICN=$$GET1^DIQ(2,DFN_",",991.01,"I")  ;ICN
+ I DVBICN'="" Q "ICN"_$C(58,32)_DVBICN
+ D EDIPIQ^DVBCENQ(.DVBEDPRT,DFN)  ;EDIPI
+ I +$G(DVBEDPRT) Q "EDIPI"_$C(58,32)_DVBEDPRT
+ Q ""
+ ;
+OUTPUT ;Output for report
+ N DVBPNAME,DFN,DVBROW,DVBID,DVBADT,DVBVNAME,DVBLOS,DVBMSTAT,DIR,DIRUT,Y
+ S DVBPNAME=""
+ F  S DVBPNAME=$O(^TMP($J,"DVBACNH90","FBSTAY",DVBPNAME)) Q:DVBPNAME=""!($G(DVBOUT))  D
+ . S DFN=0
+ . F  S DFN=$O(^TMP($J,"DVBACNH90","FBSTAY",DVBPNAME,DFN)) Q:'DFN!($G(DVBOUT))  D
+ . . S DVBROW=^TMP($J,"DVBACNH90","FBSTAY",DVBPNAME,DFN)  ;Build rows
+ . . S DVBID=$P(DVBROW,"^",1)  ;Patient ID
+ . . S DVBADT=$P(DVBROW,"^",2)  ;Admission Date
+ . . S DVBVNAME=$P(DVBROW,"^",3)  ;Vendor Name
+ . . S DVBLOS=$P(DVBROW,"^",4)  ;Length of Stay
+ . . S DVBMSTAT=$E($$GET1^DIQ(2,DFN_",",.05,"E"),1)  ;Marital Status
+ . . D ROWSTD
+ I 'DVBADLMTD,'$G(DVBOUT) W !,?5,"***LOS = Length of Stay as of ",$$DATX^FBAAUTL(DVBDT)
+ I 'DVBADLMTD,$E(IOST,1,2)["C-",'$G(DVBOUT) S DIR(0)="E" D ^DIR K DIR
+ Q
+ ;
+ROWSTD ;Fixed-width standard row
+ I $E(IOST,1,2)["C-",$Y+2>IOSL S DIR(0)="E" D ^DIR K DIR I 'Y S DVBOUT=1 Q
+ I $Y+2>IOSL W @IOF D HEADER
+ W !,$E(DVBPNAME,1,15),?20,DVBID,?41,DVBMSTAT,?47,$$DATX^FBAAUTL($E(DVBADT,1,7)),?57,$J(DVBLOS,6),?66,$E(DVBVNAME,1,27)
+ Q
+ ;
+DLMTRPT(DVBARPID) ;Delimit CNH Stays in Excess 90 days report
+ ; Called from DELIM^DVBAB82 when RPID=13 and DVBSSNR=1
+ ; Input : ^TMP("DVBA",$J,1)      standard fixed-width report
+ ; Output: ^TMP("DVBADLMTD",$J)   delimited report
+ N DVBADLMTR,DVBADRPT,DVBAI,DVBASTR,DVBACNTR,DVBATMP
+ S DVBADLMTR=",",DVBADRPT=$NA(^TMP("DVBADLMTD",$J))
+ K @DVBADRPT
+ I ($G(^TMP("DVBA",$J,1,9))="") D  K ^TMP("DVBA",$J) Q
+ .S @DVBADRPT@(1)="No data found for parameter entered."_$C(13)
+ D COLHDR50^DVBAB82D(DVBADLMTR,DVBADRPT)
+ S DVBACNTR=$O(@DVBADRPT@("A"),-1)+1
+ S DVBAI=8 F  S DVBAI=$O(^TMP("DVBA",$J,1,DVBAI)) Q:'+DVBAI  D
+ .S DVBASTR=$G(^TMP("DVBA",$J,1,DVBAI))
+ .Q:(DVBASTR["***LOS =")
+ .;ignore blank lines OR report headers
+ .Q:((DVBASTR="")!($E(DVBASTR,1,7)="VETERAN")!($E(DVBASTR,1)=" ")!(DVBASTR[$C(10)))
+ .S DVBATMP=""
+ .;Veteran^Patient ID^Marital Status^Adm. Date^LOS^Vendor
+ .S DVBATMP=""""_$$TRUNC^DVBAB82D($E(DVBASTR,1,17))_""""_DVBADLMTR_$$TRUNC^DVBAB82D($E(DVBASTR,21,37))_DVBADLMTR
+ .S DVBATMP=DVBATMP_$$TRUNC^DVBAB82D($E(DVBASTR,42,42))_DVBADLMTR_$$TRUNC^DVBAB82D($E(DVBASTR,48,55))_DVBADLMTR
+ .S DVBATMP=DVBATMP_$$TRIM^DVBAB82D($$TRUNC^DVBAB82D($E(DVBASTR,58,63)))_DVBADLMTR_$$TRUNC^DVBAB82D($E(DVBASTR,67,93))
+ .;Save off CNH info and increment counters
+ .S @DVBADRPT@(DVBACNTR)=DVBATMP_$C(13),DVBACNTR=DVBACNTR+1
+ K ^TMP("DVBA",$J)
+ Q
+ ;
+HEADER ;Print Header
+ W !?22,"ACTIVE CNH STAYS IN EXCESS OF 90 DAYS"
+ W !?33,"AS OF ",$$DATX^FBAAUTL(DVBDT)  ;Fee Basis short-date format
+ W !?22,DVBUL,!!
+ W ?39,"MARITAL"
+ W !,"VETERAN",?20,"Patient ID",?39,"STATUS",?47,"ADM. DATE",?59,"LOS",?66,"VENDOR"
+ W !,DVBHD
+ Q
+ ;
+END ;Close
+ K ^TMP($J,"DVBACNH90")
+ D CLOSE^FBAAUTL  ;Fee Basis device close
+ Q

@@ -1,5 +1,5 @@
 IBCEOB ;ALB/TMP/PJH - 835 EDI EOB MESSAGE PROCESSING ; 8/19/10 6:33pm
- ;;2.0;INTEGRATED BILLING;**137,135,265,155,377,407,431,432,488,639,718**;21-MAR-94;Build 73
+ ;;2.0;INTEGRATED BILLING;**137,135,265,155,377,407,431,432,488,639,718,855**;21-MAR-94;Build 8
  ;;Per VA Directive 6402, this routine should not be modified.
  ;
  Q
@@ -239,6 +239,8 @@ ADD3611(IBMNUM,IBTBILL,IBBATCH,X,IBAR,IBFILE) ; Add stub record to file 361.1
  ;
  N DIC,DA,DR,DO,DD,DLAYGO,Y,REVSTAT,BS,MMI
  F  L +^IBM(361.1,0):10 Q:$T
+ ;
+ D MFE^IBACCRPT(,X)   ;WCJ;IB855;EBILL-5901;Mark for extract for BI reporting
  ;
  ; default proper review status
  S BS=$P($G(^DGCR(399,X,0)),U,13)   ; bill status

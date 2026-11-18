@@ -1,17 +1,17 @@
 DVBCRPRT ;ALB/GTS-557/THM-REPRINT C&P REPORT ; 5/17/91  10:28 AM
- ;;2.7;AMIE;**31,42,119,192,196,193**;Apr 10, 1995;Build 84
+ ;;2.7;AMIE;**31,42,119,192,196,193,258**;Apr 10, 1995;Build 27
  ;
  ; ** DVBCRPRT is called from DVBCRPON **
  ; ** DVBCRPRT is called from DVBAB82 **
 PHYS S PHYS=$S($D(^DVB(396.4,DA,0)):$P(^(0),U,7),1:"")
  Q
 STEP2A ;  ** Called from STEP2 only **
- S EXMNM=$S($D(^DVB(396.6,$P(^DVB(396.4,DA,0),U,3),0)):$P(^(0),U,1),1:"Unknown exam"),EXHD="For "_EXMNM_" Exam" D HDR^DVBCRPR1
+ S EXMNM=$S($D(^DVB(396.6,$P(^DVB(396.4,DA,0),U,3),0)):$P(^(0),U,1),1:"Unknown exam"),EXHD="For "_EXMNM_" Exam" D HDR^DVBCRPR1(DVBSSNB) ;Added DVBSSNB for CAPRI-28634.  JD-8/11/26
  W "Examining provider: ",PHYS,!,"Examined on: " S Y=$P(^DVB(396.4,DA,0),U,6) X XDD W Y,! F LINE=1:1:80 W "="
  W !!?2,"Examination results:",!! S EXSTAT=$P(^DVB(396.4,DA,0),U,4) I EXSTAT="X"!(EXSTAT="RX") W !!!!!?25,"This exam was CANCELLED by ",$S(EXSTAT="RX":"the RO.",1:"MAS."),!! Q
  D STEP3
  Q
-STEP2 ; ** An external entry point and called from GO2 **
+STEP2 ;** An external entry point and called from GO2 **
  F DA=0:0 S DA=$O(^DVB(396.4,"C",DA(1),DA)) Q:DA=""  D GETRO Q:RO'=DUZ(2)&('$D(^XUSEC("DVBA C SUPERVISOR",DUZ)))  S PG=0 D PHYS,STEP2A I $D(PRINT) D BOT^DVBCRPR1 K PRINT
  D ^DVBCLABR Q
  K DVBAON2
@@ -32,17 +32,19 @@ STEP3A ;  ** Called from STEP3 only **
  I '+$G(DVBGUI) D
  .I $Y>(IOSL-9) D UP^DVBCRPR1,NEXT,HDR^DVBCRPR1 W:$O(^DVB(396.4,OLDA,"RES",LINE))]""&('+$G(DVBGUI)) !!,"Exam Results Continued",!!
  Q
-GO ;  ** An external entry point called from DVBCRPON **
- U IO K ^TMP($J),DVBAON2 D HDA^DVBCRPR1 S (XCNT,XPRINT)=0
+GO(DVBSSNB) ;**An external entry point called from DVBCRPON** ;Added DVBSSNB for CAPRI-28634.  JD-8/3/26
+ ;Next line added.  JD-8/5/26
+ S DVBSSNB=$G(DVBSSNB)
+ U IO K ^TMP($J),DVBAON2 D HDA^DVBCRPR1(DVBSSNB) S (XCNT,XPRINT)=0
  I '$D(^XUSEC("DVBA C SUPERVISOR",DUZ)) D
  .F DA(1)=0:0 S DA(1)=$O(^DVB(396.3,"AF",5,DUZ(2),DA(1))) Q:DA(1)=""  DO
- ..I $D(^DVB(396.3,DA(1),0)) D GO1
+ ..I $D(^DVB(396.3,DA(1),0)) D GO1(DVBSSNB)  ;Added DVBSSNB for CAPRI-28634.  JD-8/3/26
  ..I '$D(^DVB(396.3,DA(1),0)) D BADXRF^DVBCPRNT
  I $D(^XUSEC("DVBA C SUPERVISOR",DUZ)) D
  .;AJF;Request Status conversion
  .F LOC=0:0 S LOC=$O(^DVB(396.3,"AF",5,LOC)) Q:LOC=""  D
  ..F DA(1)=0:0 S DA(1)=$O(^DVB(396.3,"AF",5,LOC,DA(1))) Q:DA(1)=""  DO
- ...I $D(^DVB(396.3,DA(1),0)) D GO1
+ ...I $D(^DVB(396.3,DA(1),0)) D GO1(DVBSSNB)  ;Added DVBSSNB for CAPRI-28634.  JD-8/3/26
  ...I '$D(^DVB(396.3,DA(1),0)) D BADXRF^DVBCPRNT
  I XPRINT=0 K XPRINT,XPG,XXLN W !!!!!?25,"Nothing to print",!! H 2 G KILL^DVBCUTIL
  I XCNT>0,XPRINT=1 W !!,"Total requests to be printed: ",XCNT,!
@@ -63,12 +65,28 @@ VBAGO ;  ** An external entry point called from DVBCRPON **
  G EXIT
 GO2 F DA(1)=0:0 K PRINT S DA(1)=$O(^TMP($J,XCN,PNAM,DA(1))) Q:DA(1)=""  S PRTDATE=$P(^DVB(396.3,DA(1),0),U,16) I PRTDATE[RUNDATE S DA=DA(1) D VARS^DVBCUTIL Q:(LOC'=RO)&('$D(^XUSEC("DVBA C SUPERVISOR",DUZ)))&('$D(AUTO))  D STEP2
  Q
-GO1 S DFN=$P(^DVB(396.3,DA(1),0),U,1),PRTDATE=$P(^(0),U,16),PNAM=$P(^DPT(DFN,0),U,1),SSN=$P(^(0),U,9),CNUM=$S($D(^DPT(DFN,.31)):$P(^(.31),U,3),1:"Missing")
+GO1(DVBSSNC)  ;Added DVBSSNC for CAPRI-28634.  JD-8/3/26
+ ;Next 2 lines added.  JD-8/3/26
+ N DVBEDI,DVBICN,DVBLBL,DVBVAL
+ S (DVBLBL,DVBVAL)=""
+ S DFN=$P(^DVB(396.3,DA(1),0),U,1),PRTDATE=$P(^(0),U,16),PNAM=$P(^DPT(DFN,0),U,1),SSN=$P(^(0),U,9),CNUM=$S($D(^DPT(DFN,.31)):$P(^(.31),U,3),1:"Missing")
+ ;Next 8 lines added for CAPRI-28634.  JD-8/3/26
+ I DVBSSNC=1 D
+ .S DVBICN=$$GET1^DIQ(2,DFN_",",991.01,"I")
+ .I DVBICN'="" S DVBVAL=DVBICN,DVBLBL="ICN"
+ .I DVBICN="" D
+ ..D EDIPIQ^DVBCENQ(.DVBEDI,DFN)
+ ..I +DVBEDI'=0 S DVBVAL=DVBEDI,DVBLBL="EDIPI"
+ .I DVBLBL="" S DVBVAL=""  ;Replaced 'DVBVAL="Not Found"' with 'DVBVAL=""'. JD-8/27/26
+ .S CNUM=$S(CNUM=SSN:"Redacted SSN",1:CNUM)
  I RTYPE="D" Q:PRTDATE'[RUNDATE!(RUNDATE']"")
  S XCN=$E(CNUM,$L(CNUM)-1,$L(CNUM)),XCN=+XCN
  I PNAM]"" S ^TMP($J,XCN,PNAM,DA(1))="",XPRINT=1,XCNT=XCNT+1
  D SSNSHRT^DVBCUTIL
- W $E(PNAM,1,25),?28,DVBCSSNO,?43,CNUM,?55 S Y=$P(^DVB(396.3,DA(1),0),U,2) X XDD W Y,! D:$Y>(IOSL-16) HDA^DVBCRPR1
+ ;Next line added for CAPRI-28634.  JD-8/3/26
+ I DVBSSNC'=1 S DVBVAL=DVBCSSNO,DVBLBL=""
+ ;Replaced [DVBCSSNO] with [DVBLBL_$S(DVBLBL'="":": ",1:"")_DVBVAL] for CAPRI-28634.  JD-8/3/26
+ W $E(PNAM,1,25),?28,DVBLBL_$S(DVBLBL'="":": ",1:"")_DVBVAL,?51,CNUM,?66 S Y=$P(^DVB(396.3,DA(1),0),U,2) X XDD W Y,! D:$Y>(IOSL-16) HDA^DVBCRPR1(DVBSSNC)  ;Added DVBSSNC for CAPRI-28634.  JD-8/3/26
  K PNAM,XCN,CNUM,DVBCSSNO
  Q
  ;

@@ -1,5 +1,5 @@
-SDES2GETCONSULTS ;ALB/BWF,BLB,JAS,LAB - SDES2 VISTA SCHEDULING RPCS GET CONSULTS ;DEC 17,2025
- ;;5.3;Scheduling;**873,877,886,909**;Aug 13, 1993;Build 12
+SDES2GETCONSULTS ;ALB/BWF,BLB,JAS,LAB - SDES2 VISTA SCHEDULING RPCS GET CONSULTS ;SEP 16,2026
+ ;;5.3;Scheduling;**873,877,886,909,955**;Aug 13, 1993;Build 7
  ;;Per VHA Directive 6402, this routine should not be modified
  ;
  ;External References
@@ -164,6 +164,11 @@ GETCONSULT(REQUEST,CONSULTIEN) ;Build a consult record for every consult
  S REQUEST("Request",NUM,"CreditStopCodeAMIS")=""
  S REQUEST("Request",NUM,"CreditStopCodeIEN")=""
  S REQUEST("Request",NUM,"CreditStopCodeName")=""
+ ; reason for request word processing field
+ N REQIDX
+ S REQIDX=""
+ F  S REQIDX=$O(CONDATA(123,CONSULTIEN_",",20,REQIDX)) Q:'(+REQIDX)  D
+ . S REQUEST("Request",NUM,"ReasonForRequest",REQIDX)=$G(CONDATA(123,CONSULTIEN_",",20,REQIDX))
  ; sensitive record indicator
  D SENSITIVE^SDES2UTIL(.SENSITIVE,DFN,DUZ)
  S REQUEST("Request",NUM,"SensitiveRecord")=$G(SENSITIVE(1))

@@ -1,5 +1,5 @@
-IBCE837ACC1 ;EDE/JWS - ACC consume X12 claim data ;
- ;;2.0;INTEGRATED BILLING;**770**;23-MAY-18;Build 119
+IBCE837ACC1 ;EDE/JWS - ACC consume X12 claim data ; Jun 06, 2023
+ ;;2.0;INTEGRATED BILLING;**770,855**;21-MAR-94;Build 8
  ;;Per VA Directive 6402, this routine should not be modified.
  Q
  ;
@@ -184,9 +184,13 @@ IBCE837ACC1 ;EDE/JWS - ACC consume X12 claim data ;
  .. D SET(IBLDOS,39)
  .. Q
  . I SEG2=452 D DT^IBCE837ACC(35) Q  ;dental appliance placement date
+ . ;JWS;7/20/26;EBILL-7074;IB*2.0*855v1;need to handle range of dates for line level home infusions
  . I SEG2=472 D  Q
  .. D DT^IBCE837ACC(36)
- .. I $G(IBDOS)="" S (IBDOS,IBLDOS)=$P(^TMP("IB837ACC",$J),"^",36) D SET(IBDOS,8),SET(IBLDOS,39) Q  ;dental date of service - claim level
+ .. I $G(IBDOS)="" D
+ ... I $P(SEG,"*",3)="D8" S (IBDOS,IBLDOS)=$P(^TMP("IB837ACC",$J),"^",36)
+ ... I $P(SEG,"*",3)="RD8" S IBDOS=$P($P(^TMP("IB837ACC",$J),"^",36),"-"),IBLDOS=$P($P(^TMP("IB837ACC",$J),"^",36),"-",2)
+ ... D SET(IBDOS,8),SET(IBLDOS,39)
  .. Q
  I $E(SEG,1,4)="CL1*" D SET(ARG(IBSEG),1,"CL1") Q 
  I $E(SEG,1,4)="PWK*" Q

@@ -1,13 +1,14 @@
 DVBAB4 ;ALB/KLB - CAPRI Exam checklist for RO ;03/01/00
- ;;2.7;AMIE;**35**;Apr 10, 1995
-STRT(MSG) ;
+ ;;2.7;AMIE;**35,258**;Apr 10, 1995;Build 27
+STRT(MSG,DVBSSNR) ; CAPRI-28632 BG 9/3/26
  K ^TMP($J,"CAPRI")
  S CNT=1
  S ^TMP($J,"CAPRI",CNT,0)=";;Exam Checklist for the Regional Office",CNT=CNT+1,^TMP($J,"CAPRI",CNT,0)="",CNT=CNT+1,^TMP($J,"CAPRI",CNT,0)="",CNT=CNT+1
  S ^TMP($J,"CAPRI",CNT,0)=";;VA Regional Office - "_$$SITE^DVBCUTL4,CNT=CNT+1,^TMP($J,"CAPRI",CNT,0)="",CNT=CNT+1
  S ^TMP($J,"CAPRI",CNT,0)=";;Compensation and Pension Examination Request Worksheet",CNT=CNT+1,^TMP($J,"CAPRI",CNT,0)="",CNT=CNT+1
  S ^TMP($J,"CAPRI",CNT,0)=";;Veteran's Name: _______________________________________     VAMC: ____________________",CNT=CNT+1
- S ^TMP($J,"CAPRI",CNT,0)="",CNT=CNT+1,^TMP($J,"CAPRI",CNT,0)=";;C-Number: _______________         SSN: _______________",CNT=CNT+1,^TMP($J,"CAPRI",CNT,0)="",CNT=CNT+1
+ I $G(DVBSSNR)=1 S ^TMP($J,"CAPRI",CNT,0)="",CNT=CNT+1,^TMP($J,"CAPRI",CNT,0)=";;C-Number: _______________       Patient ID: _______________",CNT=CNT+1,^TMP($J,"CAPRI",CNT,0)="",CNT=CNT+1
+ I $G(DVBSSNR)'=1 S ^TMP($J,"CAPRI",CNT,0)="",CNT=CNT+1,^TMP($J,"CAPRI",CNT,0)=";;C-Number: _______________         SSN: _______________",CNT=CNT+1,^TMP($J,"CAPRI",CNT,0)="",CNT=CNT+1
  S ^TMP($J,"CAPRI",CNT,0)=";;Telephone-Day: _______________  Night: _______________     Power of Attorney: _______________",CNT=CNT+1,^TMP($J,"CAPRI",CNT,0)="",CNT=CNT+1
  S ^TMP($J,"CAPRI",CNT,0)=";;Date Ordered: _______________                               By: _________________________",CNT=CNT+1,^TMP($J,"CAPRI",CNT,0)="",CNT=CNT+1
  S ^TMP($J,"CAPRI",CNT,0)=";;Priority of Exam: _______________        (   ) Insufficient Exam Dated: _______________",CNT=CNT+1

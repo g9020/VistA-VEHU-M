@@ -1,9 +1,10 @@
-DVBA8861 ;ALB/DJS - STATUS REPORT OF 8861 REQUESTS FOR MEDICAL SERVICES, CHAPTER 31 ; 8/8/12 4:48pm
- ;;2.7;AMIE;**181**;Apr 10, 1995;Build 38
+DVBA8861 ;ALB/DJS - STATUS REPORT OF 8861 REQUESTS FOR MEDICAL SERVICES, CHAPTER 31 ; 10/26/26 2:34pm
+ ;;2.7;AMIE;**181,197,258**;Apr 10, 1995;Build 27
  ;
  Q  ;no direct entry
  ;
-STATRPT(BDATE,EDATE,RORPT,DVBSTAT,DLMTR)   ; entry point of 8861 report
+ ;Adding SSN Feature Flag CAPRI-28694 CP 8/20/26
+STATRPT(BDATE,EDATE,RORPT,DVBSTAT,DLMTR,DVBSSNR)   ; entry point of 8861 report
  ;
  ;  Input: 
  ;    BDATE - beginning date for report
@@ -11,6 +12,7 @@ STATRPT(BDATE,EDATE,RORPT,DVBSTAT,DLMTR)   ; entry point of 8861 report
  ;    RORPT - regional office to report on or "ALL"
  ;    DVBSTAT - requested status for report
  ;    DLMTR - delimiter indicator (0=no;1=yes)
+ ;    DVBSSNR - Feature Flag to display/replace SSN
  ; 
  N EXBDAT  ;beginning date
  N EXEDAT  ;end date
@@ -27,7 +29,7 @@ STATRPT(BDATE,EDATE,RORPT,DVBSTAT,DLMTR)   ; entry point of 8861 report
  . D CHK^DIE(396.9,13,"E",DVBSTAT,.DVBRS,"REQERR")
  . S EXSTAT=$G(DVBRS(0))
  S (REQCNT,TOTPEND,AVGPEND,TOTCMPL,AVGCMPL)=0
- F STAT="C","N","P","X" S CNT(STAT)=0
+ F STAT="C","N","P","X","NR","RR","RA","RP" S CNT(STAT)=0
  ;
  ; find records matching search criteria
  D FINDRECS(BDATE,EDATE,RORPT,DVBSTAT,.REQCNT)
@@ -38,6 +40,7 @@ STATRPT(BDATE,EDATE,RORPT,DVBSTAT,DLMTR)   ; entry point of 8861 report
  E  D
  . S RGNLOFC=$$SITE^VASITE,SITE=$P(RGNLOFC,U,2)_" ("_$P(RGNLOFC,U,3)_")" S:RORPT="ALL" ROREPRT="ALL"
  . S:RORPT'="ALL" RO4RPT=$$NS^XUAF4(RORPT),ROREPRT=$P(RO4RPT,U,1)_" ("_$P(RO4RPT,U,2)_")"
+ . S ROREPRT=EXSTAT
  . I 'DLMTR D HEADER(EXBDAT,EXEDAT,EXSTAT),PRINTND,NDTOTAL  ;print non-delimited records & totals  
  . I DLMTR D DLMTHDR(EXBDAT,EXEDAT,EXSTAT),PRTDLMT,DLMTOTL  ;print delimited records & totals
  K ^TMP("VOCREQ",$J)
@@ -65,8 +68,10 @@ FINDRECS(BDAT,EDAT,RORPT,DVBSTAT,CNT) ; find record matches
  . . . K FLDS
  . . . I $$SETFLDS(REQIEN,.FLDS) D
  . . . . S CNT=CNT+1
- . . . . S ^TMP("VOCREQ",$J,RO,RPTSTAT,NM,CNT)=FLDS("REQDT")_U_FLDS("REQSTAT")_U_FLDS("NM")_U_FLDS("SS")_U_FLDS("POCNM")_U_FLDS("POCLOC")_U_FLDS("PENDING")_U_FLDS("CANCEL")
+ . . . . ;CAPRI-28694 CP 8/20/26
+ . . . . S ^TMP("VOCREQ",$J,RO,RPTSTAT,NM,CNT)=FLDS("REQDT")_U_FLDS("REQSTAT")_U_FLDS("NM")_U_FLDS("PID")_U_FLDS("POCNM")_U_FLDS("POCLOC")_U_FLDS("PENDING")_U_FLDS("CANCEL")
  . . . . S ^TMP("VOCREQ",$J,RO,RPTSTAT,NM,CNT)=^TMP("VOCREQ",$J,RO,RPTSTAT,NM,CNT)_U_FLDS("COMPLETE")_U_FLDS("CNSTOSVC")_U_FLDS("APPTDAYS")_U_FLDS("APPTDT")_U_FLDS("CNSLDT")
+ . . . . S ^TMP("VOCREQ",$J,RO,RPTSTAT,NM,CNT)=^TMP("VOCREQ",$J,RO,RPTSTAT,NM,CNT)_U_FLDS("RDT")_U_FLDS("RTO")
  . . . Q
  . . Q
  . Q
@@ -84,7 +89,7 @@ SETFLDS(REQIEN,REQFLDS)  ;build field array in external format
  ;    REQFLDS("REQDT") - request date
  ;    REQFLDS("REQSTAT") - request status
  ;    REQFLDS("NM") - patient name
- ;    REQFLDS("SS") - patient SSN
+ ;    REQFLDS("PID") - patient ID (Social or ICN/EDIPI based on feature flag)
  ;    REQFLDS("POCNM") - POC name
  ;    REQFLDS("POCLOC") - POC location (RO name & station number)
  ;    REQFLDS("APPTDT") - appointment dates
@@ -109,8 +114,17 @@ SETFLDS(REQIEN,REQFLDS)  ;build field array in external format
  ;
  S (REQRSLT,PENDING,DAYS2CMP,CANCEL)=0
  D NOW^%DTC S TODAY=X
- S REQIENS=+$G(REQIEN)_","
+ S REQIENS=+$G(REQIEN)_",",REQFLDS("RDT")="",REQFLDS("RTO")=""
  D GETS^DIQ(396.9,REQIENS,".01;2;3;4;11;13;15","IE","DVBREQ","")
+ I $D(^DVB(396.9,REQIEN,7,0)) D
+ .S J1=$O(^DVB(396.9,REQIEN,7,99999),-1)
+ .S J2=$O(^DVB(396.9,REQIEN,7,J1,2,99999),-1)
+ .Q:J2="" 
+ .S J10=^DVB(396.9,REQIEN,7,J1,0),J20=^DVB(396.9,REQIEN,7,J1,2,J2,0)
+ .S REJR=$G(^DVB(396.9,REQIEN,7,J1,2,J2,1))
+ .S REQFLDS("RDT")=$$EXTERNAL^DILFD(396.915,.01,,$P(J10,"^",1))
+ .S REQFLDS("RTO")=$$EXTERNAL^DILFD(396.915,.02,,$P(J10,"^",2))
+ ;
  S REQFLDS("POCNM")=$G(DVBREQ(396.9,REQIENS,11,"E"))
  S RO=$G(DVBREQ(396.9,REQIENS,3,"I")) I RO'=RORPT&(RORPT'="ALL") S REQRSLT=0 Q REQRSLT
  I RO'="" S ROSTANM=$$NS^XUAF4(RO),REQFLDS("POCLOC")=$P(ROSTANM,U,1)_" ("_$P(ROSTANM,U,2)_")"
@@ -119,7 +133,12 @@ SETFLDS(REQIEN,REQFLDS)  ;build field array in external format
  D DEM^VADPT
  I $G(VADM(1))'="" D
  . S (REQFLDS("NM"),NM)=$G(VADM(1))
- . S REQFLDS("SS")=+$G(VADM(2))
+ . ;CAPRI-28694 CP 8/20/26
+ . I DVBSSNR'=1 S REQFLDS("PID")=+$G(VADM(2))
+ . I DVBSSNR=1 D 
+ . . S DVBPID=$$ICNEDIPI^DVBASSNR1(DFN)
+ . . I $P(DVBPID,U,1)'="" S REQFLDS("PID")="ICN: "_$P(DVBPID,U,1) Q
+ . . I $P(DVBPID,U,1)="" S REQFLDS("PID")="EPIDI: "_$P(DVBPID,U,2) Q
  . S REQESTDT=$G(DVBREQ(396.9,REQIENS,.01,"I"))
  . S REQFLDS("REQDT")=$$FMTE^XLFDT(REQESTDT,"2DZ")
  . S REQFLDS("COMPLETE")=0
@@ -181,7 +200,8 @@ DLMTHDR(EXBDAT,EXEDAT,EXSTAT)  ;output delimited format header
  W !,"Date Range: "_EXBDAT_" - "_EXEDAT
  W !,"Regional Office: ",ROREPRT," for site: ",SITE
  W !,"Request Status: ",EXSTAT
- W !,"DateReceived^ReqStat^PatientName^SSN^POCName^POCLocation^PendDays^CnclDays^Consults^ApptDays^ApptDate^ConsultDate"
+ ;CAPRI-28694 CP 8/20/26
+ W !,"DateReceived^ReqStat^PatientName^Patient ID^POCName^POCLocation^PendDays^CnclDays^Consults^ApptDays^ApptDate^ConsultDate"
  Q
  ;
 PRTDLMT ; output delimited format details
@@ -192,7 +212,7 @@ PRTDLMT ; output delimited format details
  S REGOFF=""
  F  S REGOFF=$O(^TMP("VOCREQ",$J,REGOFF)) Q:REGOFF=""  D
  . I RORPT="ALL" S RO4RPT=$$NS^XUAF4(REGOFF),REGOPRT=$S(REGOFF=0:"UNSPECIFIED",1:$P(RO4RPT,U,1)_" ("_$P(RO4RPT,U,2)_")") W !!!,"  Regional Office:  " W REGOPRT,!?20 F I=1:1:$L(REGOPRT) W "-"
- . I DVBSTAT="A" F RSTAT="N","P","X","C" D DLM
+ . I DVBSTAT="A" F RSTAT="C","N","P","X","NR","RR","RA","RP" D DLM
  . E  I DVBSTAT'="A" S RSTAT=RPTSTAT D DLM
  Q
  ;
@@ -233,9 +253,13 @@ HEADER(EXBDAT,EXEDAT,EXSTAT)  ;  print plain format header
  W !,"Date Range: ",EXBDAT," - ",EXEDAT
  W !,"Regional Office: ",ROREPRT," for site: ",SITE
  W !,"Request Status: ",EXSTAT
- W !!,"Date",?17,"Patient",?43,"POC",?59,"POC",?78,"Pend",?83,"Canc",?88,"Comp",?93,"Consult",?109,"Appt  Appt",?122,"Consult"
- W !,"Received",?9,"Status",?17,"Name",?38,"SSN",?43,"Name",?59,"Location"
- W ?78,"Days",?83,"Days",?88,"Days",?93,"Service",?109,"Days  Date",?122,"Date"
+ ;CAPRI-28694 CP 8/20/26
+ W !!,"Date",?17,"Patient",?54,"POC",?70,"POC",?89,"Pend",?94,"Canc",?99,"Comp",?104,"Consult",?120,"Appt  Appt",?133,"Consult"
+ W ?143,"Reroute",?164,"Reroute"
+ ;CAPRI-28694 CP 8/20/26
+ W !,"Received",?9,"Status",?17,"Name",?38,"Patient ID",?54,"Name",?70,"Location"
+ W ?89,"Days",?94,"Days",?99,"Days",?104,"Service",?120,"Days  Date",?133,"Date"
+ W ?143,"Date",?164,"Location"
  Q
  ;
 PRINTND ;  output plain format details
@@ -246,7 +270,7 @@ PRINTND ;  output plain format details
  S REGOFF=""
  F  S REGOFF=$O(^TMP("VOCREQ",$J,REGOFF)) Q:REGOFF=""  D
  . I RORPT="ALL" S RO4RPT=$$NS^XUAF4(REGOFF),REGOPRT=$S(REGOFF=0:"UNSPECIFIED",1:$P(RO4RPT,U,1)_" ("_$P(RO4RPT,U,2)_")") W !!!,"  Regional Office:  " W REGOPRT,!?20 F I=1:1:$L(REGOPRT) W "-"
- . I DVBSTAT="A" F RSTAT="N","P","X","C" D ND1
+ . I DVBSTAT="A" F RSTAT="C","N","P","X","NR","RR","RA","RP" D ND1
  . E  I DVBSTAT'="A" S RSTAT=RPTSTAT D ND1
  Q
  ;
@@ -260,15 +284,25 @@ ND1 ; write plain detail data
  . F  S VOCG=$O(^TMP("VOCREQ",$J,REGOFF,RSTAT,NM,VOCG)) Q:VOCG=""  D
  . . S VOCREC=^TMP("VOCREQ",$J,REGOFF,RSTAT,NM,VOCG)
  . . S CNT(RSTAT)=CNT(RSTAT)+1
- . . S REQDT=$P(VOCREC,U),REQSTAT=$E($P(VOCREC,U,2),1,4),PATIENT=$E($P(VOCREC,U,3),1,22),SSN=$P(VOCREC,U,4),LN=$L(SSN),SSN1=$E(SSN,LN-3,LN),POCNM=$E($P(VOCREC,U,5),1,15),POCLOC=$E($P(VOCREC,U,6),1,20)
+ . . ;CAPRI-28694 CP 8/20/26
+ . . I DVBSSNR=1 S DVBPID=$P(VOCREC,U,4)
+ . . I DVBSSNR'=1 S SSN=$P(VOCREC,U,4),LN=$L(SSN),DVBPID=$E(SSN,LN-3,LN)
+ . . S REQDT=$P(VOCREC,U),REQSTAT=$P(VOCREC,U,2),PATIENT=$E($P(VOCREC,U,3),1,22),POCNM=$E($P(VOCREC,U,5),1,15),POCLOC=$E($P(VOCREC,U,6),1,20)
  . . S PENDING=$P(VOCREC,U,7),CANCEL=$P(VOCREC,U,8),COMPLETE=$P(VOCREC,U,9),CNSTOSVC=$E($P(VOCREC,U,10),1,15),APPTDAYS=$P(VOCREC,U,11),APPTDT=$P(VOCREC,U,12),CNSLDT=$P(VOCREC,U,13)
- . . W !,REQDT,?10,REQSTAT,?15,PATIENT,?38,SSN1,?43,POCNM,?59,POCLOC
+ . . S RDT=$P(VOCREC,U,14),RTO=$P(VOCREC,U,15)
+ . . S:REQSTAT="NEW, RE-ROUTED" REQSTAT="RR-N"
+ . . S:REQSTAT="RE-ROUTED RETURNED" REQSTAT="RR-R"
+ . . S:REQSTAT="RE-ROUTED ACCEPTED" REQSTAT="RR-A"
+ . . S:REQSTAT="RE-ROUTED PENDING ACCEPTANCE" REQSTAT="RR-P"
+ . . S REQSTAT=$E(REQSTAT,1,4)
+ . . ;CAPRI-28694 CP 8/20/26
+ . . W !,REQDT,?10,REQSTAT,?15,PATIENT,?38,DVBPID,?54,POCNM,?70,POCLOC
  . I PENDING W ?78,$J(PENDING,3)
  . I CANCEL W ?83,$J(CANCEL,3)
  . I COMPLETE W ?88,$J(COMPLETE,3)
  . W ?93,CNSTOSVC
  . I APPTDAYS W ?109,$J(APPTDAYS,2)
- . W ?113,APPTDT,?122,CNSLDT
+ . W ?113,APPTDT,?122,CNSLDT,?132,RDT,?152,RTO
  Q
  ;
 NDTOTAL ; print plain format totals section
@@ -280,14 +314,27 @@ NDTOTAL ; print plain format totals section
  S:(TOTPEND&$G(CNT("P"))) AVGPEND=TOTPEND\CNT("P") S:(TOTCMPL&$G(CNT("C"))) AVGCMPL=TOTCMPL\CNT("C")
  S REQCNT=$J(REQCNT,3)
  ;
- W !!!?27,"Avg Days",?37,"Avg Days",?46,"New",?56,"Pending",?66,"Cancelled",?77,"Complete"
- W !?3,"Totals for R.O.",?27,"Pending",?37,"Complete",?46,"Requests",?56,"Requests",?66,"Requests",?77,"Requests",?87,"Totals"
- W !!?2,ROREPRT,?30,AVGPEND,?41,AVGCMPL,?49,$G(CNT("N")),?59,$G(CNT("P")),?70,$G(CNT("X")),?80,$G(CNT("C")),?88,REQCNT,!
+ W !!!?27,"Avg Days",?37,"Avg Days",?46,"New",?56,"Pending",?66,"Cancelled",?77,"Complete",?87,"RR-N",?98,"RR-R",?108,"RR-A",?118,"RR-P"
+ W !?3,"Totals for R.O.",?27,"Pending",?37,"Complete",?46,"Requests",?56,"Requests",?66,"Requests",?77,"Requests",?87,"Requests",?98,"Requests",?108,"Requests",?118,"Requests"
+ W !,?30,AVGPEND,?41,AVGCMPL,?49,$G(CNT("N")),?59,$G(CNT("P")),?70,$G(CNT("X")),?80,$G(CNT("C")),?90,$G(CNT("NR")),?100,$G(CNT("RR")),?112,$G(CNT("RA")),?120,$G(CNT("RP"))
+ W !!?2,ROREPRT,"  Totals: ",REQCNT,!
+ ; ajf 08012017; Legend for Re-route
+ W !!!,"Legend: RR-N = NEW, RE-ROUTED"
+ W !,"        RR-R = RE-ROUTED RETURNED"
+ W !,"        RR-A = RE-ROUTED ACCEPTED"
+ W !,"        RR-P = RE-ROUTED PENDING ACCEPTANCE"
+ W !,"        CAN  = CANCELLED"
+ W !,"        PEND = PENDING"
+ W !,"        NEW  = NEW"
+ W !,"        COMP = COMPLETED"
  Q
  ;
 KILL  ; kill local variables
  ;
- K APPTARY,APPTDAYS,APPTDT,APPTDT1,APPTERR,ARRAY,AVGCMPL,AVGPEND,CANCEL,CANCLDT,CNSLDT,CNSLERR,CNSLIENS,CNSLT,CNSLTLNK,CNSLTS
- K CNSTOSVC,COMPLETE,COMPLTDT,CONIENS,DAYS2CMP,DONE,DONE2,DVBCNARR,DVBREQ,DVBRS,DVBSTAT,I,LN,NM,PATIENT,PENDING,POCLOC,POCNM,REGOPRT
- K REQDT,REQESTDT,REQIENS,RGNLOFC,RO,RO4RPT,ROREPRT,ROSTANM,RPTSTAT,RQSTDT,RSTAT,SITE,SSN,SSN1,STAT,TODAY,TOTCMPL,TOTPEND,VOCREC,X
+ K APPTARY,APPTDAYS,APPTDT,APPTDT1,APPTERR,ARRAY,AVGCMPL,AVGPEND,CANCEL,CANCLDT,CNSLDT,CNSLERR
+ K CNSLIENS,CNSLT,CNSLTLNK,CNSLTS
+ K CNSTOSVC,COMPLETE,COMPLTDT,CONIENS,DAYS2CMP,DONE,DONE2,DVBCNARR,DVBREQ,DVBRS,DVBSTAT,I
+ K J1,J10,J2,J20,LN,NM,PATIENT,PENDING,POCLOC,POCNM,REJR,RDT,REGOPRT
+ K REQDT,REQESTDT,REQIENS,RGNLOFC,RO,RO4RPT,ROREPRT,ROSTANM,RPTSTAT,RQSTDT,RSTAT,RTO,SITE,SSN,DVBPID
+ K STAT,TODAY,TOTCMPL,TOTPEND,VOCREC,X,DVBSSNR
  Q

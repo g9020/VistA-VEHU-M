@@ -1,5 +1,5 @@
 VAFCRPC ;BIR/DLR-RPC ENTRY POINTS ; 8/11/10 6:18pm
- ;;5.3;Registration;**414,440,474,477,479,825,981**;Aug 13, 1993;Build 1
+ ;;5.3;Registration;**414,440,474,477,479,825,981,1169**;Aug 13, 1993;Build 3
  ;;Routine uses the following supported IAs #2701 and #3027.
 PDAT(RETURN,VALUE,SSN) ;remote pdat display
  ;'value' will pass in either an icn, ssn, dfn or patient name
@@ -46,10 +46,11 @@ AAUPD(RETURN,ARRAA) ;Assigning authority update
  S RETURN=$$ADD^VAFCAAUT(.ARRAA,.ERR)
  Q
  ;
- ;**128, Story 951754 (jfw) - Maintain EHRM MIGRATED FACILITIES File #391.919
+ ;**981, Story 961754 (jfw) - Maintain EHRM MIGRATED FACILITIES File #391.919
+ ;**1169, Story VAMPI-36826 (jfw) - Date Converted added to incoming Array
  ;Input: ARRCRNR - List of Sites that have migrated to CERNER.
- ;       ie. ARRCRN(<Station#>)=""
- ;           ARRCRN(<Station#>)=""
+ ;       ie. ARRCRN(<Station#>)=<Date Converted>
+ ;           ARRCRN(<Station#>)=<Date Converted>
  ;           etc..
  ;Output: 1 if successful else ERROR CODE ^ ERROR MESSAGE
 UPDMFAC(RETURN,ARRCRNR) ;Update EHRM MIGRATED FACILITIES (#391.919) file

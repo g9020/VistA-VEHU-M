@@ -1,7 +1,8 @@
 SDHLAPT2 ;MS/PB - VISTA SCHEDULING RPCS ; 4/29/24 10:37am
- ;;5.3;Scheduling;**704,773,810,879**;Aug 13, 1993;Build 31
+ ;;5.3;Scheduling;**704,773,810,879,938**;Aug 13, 1993;Build 13
  ;
  ;879 - moved code here from sdhl7apt due to 15k limits
+ ;938 - MRTC children to be initilaized with the Parent comment from #409.85
  Q
 AIL ;
  D PARSESEG^SDHL7APU(SEG,.AIL,.HL)
@@ -160,7 +161,7 @@ APPTSCENARIO ;Examine SCH/AIL segments for correct passed in scenarios from CRM/
  ; start RTC examinations includes Single RTC & MRTC
  I ($P(SDAPTYP,"|",1)="R")!($G(AIL(1,4,1,2))="R") D                   ;RTCs only processing
  .I SDPARENT="null",SDCHILD S SDAPTYP="R|"_SDCHILD,SDPARENT="" Q       ;Single RTC case (a) specific case
- .I SDPARENT="null",'SDCHILD S SDAPTYP="R"_RTCID,SDPARENT="" Q         ;Single RTC case (b) specific case
+ .I SDPARENT="null",'SDCHILD S SDAPTYP="R|"_RTCID,SDPARENT="" Q        ;Single RTC case (b) specific case  ;938
  .I SDCHILD,SDPARENT,SDCHILD'=SDPARENT S SDAPTYP="R|"_SDCHILD Q        ;MRTC Normal case (a), where both correct child and parent passed in, so use child for REQ file
  .I SDCHILD,SDPARENT,SDCHILD=SDPARENT S SDCHILD=""                     ;MRTC Solo case (b) or Single RTC case (a) Patient site
  .I 'SDCHILD,SDPARENT D
@@ -174,6 +175,7 @@ APPTSCENARIO ;Examine SCH/AIL segments for correct passed in scenarios from CRM/
 MRTCCHILD(PARENT,MTC) ;Add children RTCs to Req file for a solo parent and increment CID date for each Req child
  N %DT,FCHILD,I,INTV,PARPID,RTN,SCXX,X
  S FCHILD="",RTN=0,INTV=$P(^SDEC(409.85,PARENT,3),U,2),PARPID=$P(^SDEC(409.85,PARENT,0),U,16)
+ N PARCOM S PARCOM=$P(^SDEC(409.85,PARENT,0),U,18)  ;get parent mrtc comment 938
  I MTC>0 F I=1:1:MTC Q:I>MTC  D
  .S INP(1)=""
  .S INP(3)=$$FMTE^XLFDT($$NOW^XLFDT)
@@ -183,7 +185,7 @@ MRTCCHILD(PARENT,MTC) ;Add children RTCs to Req file for a solo parent and incre
  .S:I>1 INP(11)=$$FMADD^XLFDT(PARPID,(INTV*(I-1)))  ;subsequent requests being built, use interval to setup CID dates
  .S INP(9)="PROVIDER"
  .S INP(10)=$P($G(^SDEC(409.85,PARENT,0)),"^",13)   ;Prov ien from parent
- .S INP(12)=$G(SDECNOTE)
+ .S INP(12)=PARCOM                                  ;Dupe parent comment for children mrtc 938
  .S INP(14)="YES"
  .S INP(15)=INTV
  .S INP(16)=MTC
@@ -246,3 +248,14 @@ MRTCREOPEN ;Execute MRTC Parent Re-Open logic
  ..S SDFDA(409.852,SDCIEN_","_SDPARENT_",",.02)="" D UPDATE^DIE("","SDFDA") S QUIT=1      ;Erase Appt file ppointer
  I '$$LASTCHILD^SDHLAPT2(SDPARENT) D AROPEN^SDECAR("","",SDPARENT)                    ;Open Parent req
  Q
+ ;
+LESSMI(EML) ;Return email less the middle initial (MI) and extraneous spaces.        ;938
+ ;    note: DD reccommends using _MI but usually it is " "MI, check for both and only for MI attached to first name
+ N DLM,EM,FN,LST
+ S DLM=" "
+ S FN=$P(EML,".")      ;get first name + MI
+ S LST=$P(EML,".",2,5) ;get last name
+ S:$L(FN," ")>1 DLM=" " S:$L(FN,"_")>1 DLM="_"
+ S FN=$P(FN,DLM)       ;remove MI piece
+ S EML=FN_"."_LST
+ Q $TR(EML," ","")     ;after MI removed, remove all extra misplaced " "

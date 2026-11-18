@@ -1,5 +1,5 @@
-SDES2UTILAREQTMP ;ALB/AGW - SDES2 UTILITY TO REQ GLOBAL ARRAY ; JUL 10,2026
- ;;5.3;Scheduling;**951**;Aug 13, 1993;Build 5
+SDES2UTILAREQTMP ;ALB/AGW,LAB - SDES2 UTILITY TO REQ GLOBAL ARRAY ; SEP 17,2026
+ ;;5.3;Scheduling;**951,955**;Aug 13, 1993;Build 7
  ;;Per VHA Directive 6402, this routine should not be modified
  ;
  ; Reference to ^VA(200 in ICR #10060 ;
@@ -152,6 +152,7 @@ GETREQUESTTMP(REQUEST,REQUESTIEN,NUM) ;
  S @REQUEST@("Request",NUM,"CPRSStatus")=""
  I '$D(@REQUEST@("Request",NUM,"DuplicateReason")) S @REQUEST@("Request",NUM,"DuplicateReason")=""
  I '$D(@REQUEST@("Request",NUM,"EASTrackingNumber")) S @REQUEST@("Request",NUM,"EASTrackingNumber")=""
+ S @REQUEST@("Request",NUM,"ReasonForRequest",1)=""
  Q
  ;
 BLDSDECONTMP(REQUEST,REQUESTIEN,NUM,REQUESTTYPE) ;get consult/recall

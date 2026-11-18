@@ -1,20 +1,34 @@
 DVBADSRP ;ALB/GTS-557/THM-REPRINT NOTICE OF DISCHARGE ; 1/22/91  12:05 PM
- ;;2.7;AMIE;**1,17**;Apr 10, 1995
+ ;;2.7;AMIE;**1,17,258**;Apr 10, 1995;Build 27
+ ; Reference to Field #991.01 in File #2 for ICR#5571
+ ; Reference to Field #11 in File #391.91 for ICR#7765
  K ^TMP($J) G TERM
 SET Q:'$D(^DPT(DA,0))  S DFN=DA D RCV^DVBAVDPT S ^TMP($J,XCN,CFLOC,MB,DA)=ADMDT_U_RCVAA_U_RCVPEN_U_CNUM
  Q
- ;
+ ; CAPRI-28687 CRA 8/26/2026
 PRINTB S ADMDT=$P(DTA,U),RCVAA=$P(DTA,U,2),RCVPEN=$P(DTA,U,3),CNUM=$P(DTA,U,4),QUIT1=1,DFN=DA D ADM^DVBAVDPT
  S LADM=ADM
  I '$D(^DGPM(LADM,0)) S FND=1
  I $D(^DGPM(LADM,0)) N HPAT S HPAT=$P(^DGPM(LADM,0),"^",3) I $D(^DPT(HPAT,0)) S HPAT=$P(^DPT(HPAT,0),"^") I (HPAT'=PNAM)!(ADMDT'=$P(^DGPM(LADM,0),"^")) S FND=1
- I $D(FND) N Y S Y=ADMDT D DD^%DT W !!,"Admission entry in Patient Movement File has been deleted for: ",!,?5,PNAM,?25,SSN,?35," at ",Y,!,"Contact VAMC for further information.",! K Y,FND S DVBAON2="" Q
+ I $D(FND) D  Q
+ . N Y,DVBPATID,DVBIDLBL S Y=ADMDT D DD^%DT S DVBPATID=$$ICNEDIPI^DVBASSNR1(DFN)
+ . S DVBIDLBL=$S($P(DVBPATID,U,1)'="":"ICN: "_$P(DVBPATID,U,1),1:"EDIPI: "_$P(DVBPATID,U,2))
+ . W !!,"Admission entry in Patient Movement File has been deleted for: ",!,?5,PNAM,?25,$S(+$G(DVBSSNR)'=1:SSN,1:DVBIDLBL)
+ . W ?45," at ",Y,!,"Contact VAMC for further information.",! K FND S DVBAON2=""
  S DCHPTR=$P(^DGPM(LADM,0),U,17),TDIS=$S($D(^DGPM(+DCHPTR,0)):$P(^(0),U,18),1:"") I TDIS="" S TDIS="Unknown discharge type"
  S:'$D(^DG(405.2,+TDIS,0)) TDIS="Unknown discharge type" I $D(^(0)) S TDIS=$S($P(^DG(405.2,+TDIS,0),U,1)]"":$P(^(0),U,1),1:"Unknown discharge type")
  I DCHGDT="" S DCHGDT=$S($D(^DGPM(+DCHPTR,0)):$P(^(0),U),1:"")
  W:(IOST?1"C-".E)!($D(DVBAON2)) @IOF
  W !!!!,?(80-$L(HEAD)\2),HEAD,!,?(80-$L(HEAD1)\2),HEAD1,!!
- W ?10,"Patient Name:",?26,PNAM,!!,?14,"Claim No:",?26,CNUM,!,?6,"Claim Folder Loc:",?26,CFLOC,!,?9,"Social Sec No:",?26,SSN,!,?8,"Discharge Date:",?26,$$FMTE^XLFDT(DCHGDT,"5DZ"),!
+ W ?10,"Patient Name:",?26,PNAM,!!
+ W ?14,"Claim No:",?26,$S(+$G(DVBSSNR)=1&(CNUM=SSN):"Redacted SSN",1:CNUM),!
+ W ?6,"Claim Folder Loc:",?26,CFLOC,!
+ I +$G(DVBSSNR)'=1 W ?9,"Social Sec No:",?26,SSN,!
+ I +$G(DVBSSNR)=1 D
+ . N DVBPATID,DVBIDLBL S DVBPATID=$$ICNEDIPI^DVBASSNR1(DFN)
+ . S DVBIDLBL=$S($P(DVBPATID,U,1)'="":"ICN: "_$P(DVBPATID,U,1),1:"EDIPI: "_$P(DVBPATID,U,2))
+ . W ?12,"Patient ID:",?26,DVBIDLBL,!
+ W ?8,"Discharge Date:",?26,$$FMTE^XLFDT(DCHGDT,"5DZ"),!
  W ?5,"Type of Discharge:",?26,TDIS,!
  D LOS^DVBAUTIL W ?8,"Length of Stay:",?26,LOS_$S(LOS="":"Discharged same day",LOS=1:" day",1:" days"),!
  W ?11,"Bed Service:",?26,BEDSEC,! D ELIG^DVBAVDPT ;no updating required
@@ -46,7 +60,7 @@ ASK W ! S %DT(0)=-DT,%DT("A")="Enter ORIGINAL PROCESSING date: ",%DT="AE" D ^%DT
  G:X=""!(X=U) KILL S %ZIS="AEQ",%ZIS("B")="0;P-OTHER" D ^%ZIS K %ZIS
  I POP G KILL
  ;
-QUEUE I $D(IO("Q")) S ZTRTN="DEQUE^DVBADSRP",ZTIO=ION,NOASK=1,ZTDESC="AMIE NOTICE OF DISCHARGE RPT" F I="REP","DVBATYPS","BDATE","FDT(0)","HEAD","HEAD1","NOASK","DVBAD2" S ZTSAVE(I)=""
+QUEUE I $D(IO("Q")) S ZTRTN="DEQUE^DVBADSRP",ZTIO=ION,NOASK=1,ZTDESC="AMIE NOTICE OF DISCHARGE RPT" F I="REP","DVBATYPS","BDATE","FDT(0)","HEAD","HEAD1","NOASK","DVBAD2","DVBSSNR" S ZTSAVE(I)=""
  I $D(IO("Q")) D ^%ZTLOAD W:$D(ZTSK) !!,"Request queued." G KILL
 GO F XDA=0:0 S XDA=$O(^DVB(396.2,"C",DVBAD2,"P",XDA)) Q:XDA=""  S MB=^DVB(396.2,XDA,0),DA=$P(MB,U),ADMDT=$P(MB,U,2),MB=$P(MB,U,3) D:$P(^DVB(396.2,XDA,0),U,5)=BDATE SET I '$D(NOASK) W "."
  I '$D(^TMP($J)) U IO W !!,*7,"No data found for parameters.",!! H 2 G KILL

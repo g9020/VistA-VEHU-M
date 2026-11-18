@@ -1,5 +1,5 @@
 DVBAADRP ;ALB/GTS-557/THM-AMIE COMPLETE ADMISSION RPT ; 1/22/91  1:19 PM
- ;;2.7;AMIE;**17,42,53,108,149,185**;Apr 10, 1995;Build 18
+ ;;2.7;AMIE;**17,42,53,108,149,185,258**;Apr 10, 1995;Build 27
  ;Per VHA Directive 2004-038, this routine should not be modified.
  ;
  N DVBGUI
@@ -26,9 +26,10 @@ ENBROKER(Y) ;
  Q
  ;
  ;Input: DVBADLMTR - Indicates if report should be delimited (Optional)
-ENBROKE2(MSG,BDATE,EDATE,RO,RONUM,DVBADLMTR) ;
+ENBROKE2(MSG,BDATE,EDATE,RO,RONUM,DVBADLMTR,DVBSSNR) ;
  ; This is the entry point to run the actual report from
  ; the CAPRI GUI.
+ ;CAPRI-28675 BG 8/25/26
  N DVBHFS,DVBERR,DVBGUI,I,DVBADHDR
  K ^TMP("DVBA",$J)
  S DVBADLMTR=$S('+$G(DVBADLMTR):"",1:","),DVBADHDR=0
@@ -41,6 +42,7 @@ ENBROKE2(MSG,BDATE,EDATE,RO,RONUM,DVBADLMTR) ;
  D HOME^%ZIS K NOASK,QUIT1
  D NOPARM^DVBAUTL2 G:$D(DVBAQUIT) KILL^DVBAUTIL
  ;
+ S DTAR=^DVB(396.1,1,0),FDT(0)=$$FMTE^XLFDT(DT,"5DZ")
  S HEAD="TOTAL ADMISSION REPORT",HEAD1="FOR "_$P(DTAR,U,1)_" ON "_FDT(0)
  I $D(X) D
  . G:X=""!(Y<0) KILL S %ZIS="AEQ" D ^%ZIS K %ZIS
@@ -53,8 +55,9 @@ ENBROKE2(MSG,BDATE,EDATE,RO,RONUM,DVBADLMTR) ;
 SET Q:'$D(^DPT(DA,0))  S DFN=DA D RCV^DVBAVDPT Q:CFLOC'=RONUM&(RO="Y")&(CFLOC'=0)&(CFLOC'=376)
  S ^TMP($J,XCN,CFLOC,MB,DA)=MA_U_RCVAA_U_RCVPEN_U_CNUM
  Q
- ;
+ ;CAPRI-28675 BG 8/25/26
 PRINTB S MA=$P(DATA,U),RCVAA=$P(DATA,U,2),RCVPEN=$P(DATA,U,3),CNUM=$P(DATA,U,4),DFN=DA,QUIT1=1 D ADM^DVBAVDPT
+ I $G(DVBSSNR)=1 S CNUM=$$CLAIMNUM^DVBASSNR1(DFN,CNUM)
  S:ADMDT]"" ADMDT=$$FMTE^XLFDT(ADMDT,"5DZ")
  S:DCHGDT]"" DCHGDT=$$FMTE^XLFDT(DCHGDT,"5DZ")
  D:($G(DVBADLMTR)'="") PRINTD
@@ -62,10 +65,15 @@ PRINTB S MA=$P(DATA,U),RCVAA=$P(DATA,U,2),RCVPEN=$P(DATA,U,3),CNUM=$P(DATA,U,4),
  Q
  ;
 PRINTND ;print non-delimited admission inq report
+ ;CAPRI-28675 BG 8/25/26
  W:(IOST?1"C-".E!($D(DVBAON2))) @IOF
  I DVBGUI=0 W !!!,?(80-$L(HEAD)\2),HEAD,!,?(80-$L(HEAD1)\2),HEAD1,!!
  I DVBGUI=1 W !!
- W ?10,"Patient Name:",?26,PNAM,!!,?14,"Claim No:",?26,CNUM,!,?6,"Claim Folder Loc:",?26,CFLOC,!,?9,"Social Sec No:",?26,SSN,!,?8,"Admission Date:",?26,ADMDT,!,?3,"Admitting Diagnosis:",?26,DIAG,!
+ I $G(DVBSSNR)=1 D
+ .D DEM^VADPT S DVBSSNS=$$ICNEDIPI^DVBASSNR1(DFN) S DVBSSN=$P(DVBSSNS,U,1),DVBID="ICN" I DVBSSN="" S DVBSSN=$P(DVBSSNS,U,2),DVBID="EDIPI"
+ .W ?10,"Patient Name:",?26,PNAM,!!,?14,"Claim No:",?26,CNUM,!,?6,"Claim Folder Loc:",?26,CFLOC,!,?12,"Patient ID:",?26,DVBID_": "_DVBSSN,!,?8,"Admission Date:",?26,ADMDT,!,?3,"Admitting Diagnosis:",?26,DIAG,!
+ I $G(DVBSSNR)'=1 D
+ .W ?10,"Patient Name:",?26,PNAM,!!,?14,"Claim No:",?26,CNUM,!,?6,"Claim Folder Loc:",?26,CFLOC,!,?9,"Social Sec No:",?26,SSN,!,?8,"Admission Date:",?26,ADMDT,!,?3,"Admitting Diagnosis:",?26,DIAG,!
  W ?8,"Discharge Date:",?26,DCHGDT,!,?11,"Bed Service:",?26,BEDSEC,!,?13,"Recv A&A?:",?26,$S(RCVAA=0:"NO",RCVAA=1:"YES",1:"Not specified"),!
  W ?14,"Pension?:",?26,$S(RCVPEN=0:"NO",RCVPEN=1:"YES",1:"Not specified"),! D ELIG^DVBAVDPT I IOST'?1"C-".E S DVBAON2=""
  I IOST?1"C-".E DO
@@ -88,9 +96,12 @@ PRINTD ;print delimited admission inq report
  I ELIG]"" S ELIG=ELIG_" ("_$S(DVBAELST="P":"Pend Ver",DVBAELST="R":"Pend Re-verif",DVBAELST="V":"Verified",1:"Not Verified")_")"
  I $D(^DPT(DA,.29)) S INCMP=$S($P(^(.29),U,12)=1:"Incompetent",1:"")
  I INCMP]"",ELIG]"" S ELIG=ELIG_", "_INCMP
- D DEM^VADPT I $G(SSN)'="" S SSN=$P($G(VADM(2)),U,2)
  D:('DVBADHDR) COLHDR
- W !,""""_PNAM_""""_DVBADLMTR_$C(160)_CNUM_DVBADLMTR_CFLOC_DVBADLMTR_SSN_DVBADLMTR_ADMDT_DVBADLMTR_""""_DIAG_""""_DVBADLMTR
+ ;CAPRI-28675 BG 8/25/26
+ I $G(DVBSSNR)'=1 D DEM^VADPT I $G(SSN)'="" S SSN=$P($G(VADM(2)),U,2)
+ I $G(DVBSSNR)=1 D DEM^VADPT S DVBSSNS=$$ICNEDIPI^DVBASSNR1(DFN) S DVBSSN=$P(DVBSSNS,U,1),DVBID="ICN" I DVBSSN="" S DVBSSN=$P(DVBSSNS,U,2),DVBID="EDIPI"
+ I $G(DVBSSNR)'=1 W !,""""_PNAM_""""_DVBADLMTR_$C(160)_CNUM_DVBADLMTR_CFLOC_DVBADLMTR_SSN_DVBADLMTR_ADMDT_DVBADLMTR_""""_DIAG_""""_DVBADLMTR
+ I $G(DVBSSNR)=1 W !,""""_PNAM_""""_DVBADLMTR_$C(160)_CNUM_DVBADLMTR_CFLOC_DVBADLMTR_DVBID_": "_DVBSSN_DVBADLMTR_ADMDT_DVBADLMTR_""""_DIAG_""""_DVBADLMTR
  W DCHGDT_DVBADLMTR_""""_BEDSEC_""""_DVBADLMTR_$S(RCVAA=0:"NO",RCVAA=1:"YES",1:"Not specified")_DVBADLMTR
  W $S(RCVPEN=0:"NO",RCVPEN=1:"YES",1:"Not specified")_DVBADLMTR_""""_ELIG_""""
  Q
@@ -125,12 +136,15 @@ GO S MA=BDATE F J=0:0 S MA=$O(^DGPM("AMV1",MA)) Q:$P(MA,".")>EDATE!(MA="")  W:((
  ;
 KILL ;
  D ^%ZISC S X=3 K DVBAON2,DCHPTR,M,Y,J D:$D(ZTQUEUED) KILL^%ZTLOAD G FINAL^DVBAUTIL
+ K DVBID,DVBSSN,DVBSSNS
  ;
 DEQUE K ^TMP($J) G GO
  ;
 COLHDR ;Column header for delimited report
+ ;CAPRI-28675 BG 8/25/26
  W "Patient Name"_DVBADLMTR_"Claim No"_DVBADLMTR_"Claim Folder Loc"_DVBADLMTR
- W "Social Sec No"_DVBADLMTR_"Admission Date"_DVBADLMTR_"Admitting Diagnosis"_DVBADLMTR
+ I $G(DVBSSNR)'=1 W "Social Sec No"_DVBADLMTR_"Admission Date"_DVBADLMTR_"Admitting Diagnosis"_DVBADLMTR
+ I $G(DVBSSNR)=1 W "Patient ID"_DVBADLMTR_"Admission Date"_DVBADLMTR_"Admitting Diagnosis"_DVBADLMTR
  W "Discharge Date"_DVBADLMTR_"Bed Service"_DVBADLMTR_"Recv A&A?"_DVBADLMTR
  W "Pension?"_DVBADLMTR_"Eligibility Data"
  S DVBADHDR=1  ;set so header info only printed once

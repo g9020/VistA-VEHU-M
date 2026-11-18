@@ -1,5 +1,5 @@
 SDEC07 ;ALB/SAT,PC,KML,MGD,LAB,TJB/BLB,TJB,JAS - ADD NEW APPOINTMENT ; NOV 22,2024
- ;;5.3;Scheduling;**627,642,651,658,665,669,671,672,701,686,740,694,785,788,790,799,801,805,816,819,842,843,847,851,869,875,877,893,895**;Aug 13, 1993;Build 11
+ ;;5.3;Scheduling;**627,642,651,658,665,669,671,672,701,686,740,694,785,788,790,799,801,805,816,819,842,843,847,851,869,875,877,893,895,938**;Aug 13, 1993;Build 13
  ;;Per VHA Directive 6402, this routine should not be modified
  ;
  ; Reference to ^GMR(123 is supported by IA #4837
@@ -19,17 +19,18 @@ APPADD(SDECY,SDECSTART,SDECEND,DFN,SDECRES,SDECLEN,SDECNOTE,SDECATID,SDECCR,SDMR
  S ^TMP("SDEC07",$J,SDECI)="I00020APPOINTMENTID^T00020ERRORID"_$C(30)
  S SDECI=SDECI+1
  S ITYP="SDEC07 Error: Invalid Appointment Type"
+ ;Check for invalid scenarios
  S CKATYP=$P($G(SDAPTYP),"|",1)
- I ("^A^C^R^"'[("^"_CKATYP_"^")) D ERR(SDECI+1,ITYP,,0) Q
+ I ("^A^C^R^"'[("^"_CKATYP_"^")) D ERR(SDECI+1,"SDEC07 Error: Appt type code passed in '"_CKATYP_"' is Invalid",,0) Q
  S REQIEN=+$P($G(SDAPTYP),"|",2)
- I 'REQIEN D ERR(SDECI+1,ITYP,,0) Q
+ I 'REQIEN D ERR(SDECI+1,"SDEC07 Error: Request ien passed in '"_REQIEN_"' is Invalid",,0) Q
  I CKATYP="E" I '$D(^SDWL(409.3,REQIEN,0)) D ERR(SDECI+1,ITYP,,0) Q
- I CKATYP="R" I '$D(^SD(403.5,REQIEN,0)) D ERR(SDECI+1,ITYP,,0) Q
- I CKATYP="C" I '$D(^GMR(123,REQIEN,0)) D ERR(SDECI+1,ITYP,,0) Q
- I CKATYP="A" I '$D(^SDEC(409.85,REQIEN,0)) D ERR(SDECI+1,ITYP,,0) Q
- I CKATYP="A" S SDAREQ0=$G(^SDEC(409.85,REQIEN,0)) I $P(SDAREQ0,U,5)="RTC",$P(SDAREQ0,U,17)="C" D ERR(SDECI+1,"SDEC07 Error: This RTC request has been closed.",,0) Q
+ I CKATYP="R" I '$D(^SD(403.5,REQIEN,0)) D ERR(SDECI+1,"SDEC07 Error: Type = '"_CKATYP_"' and IEN passed in '"_REQIEN_"' not found on Recall Reminders file",,0) Q
+ I CKATYP="C" I '$D(^GMR(123,REQIEN,0)) D ERR(SDECI+1,"SDEC07 Error: Type = '"_CKATYP_"' and IEN passed in '"_REQIEN_"' not found on Consults file",,0) Q
+ I CKATYP="A" I '$D(^SDEC(409.85,REQIEN,0)) D ERR(SDECI+1,"SDEC07 Error: Type = '"_CKATYP_"' and IEN passed in '"_REQIEN_"' not found on Appt Request file",,0) Q
+ I CKATYP="A" S SDAREQ0=$G(^SDEC(409.85,REQIEN,0)) I $P(SDAREQ0,U,5)="RTC",$P(SDAREQ0,U,17)="C" D ERR(SDECI+1,"SDEC07 Error: This RTC request '"_REQIEN_"' has been closed",,0) Q
  S SAVESTRT=SDECSTART
- S ITYP="SDEC07 Error: The patient on the appointment request and the subsequent appointment must match."
+ S ITYP="SDEC07 Err: The patient Appointment Request and subsequent Appt must match. SDAPTYP='"_CKATYP_"-"_REQIEN_"'"
  I CKATYP="R" I DFN'=$$GET1^DIQ(403.5,REQIEN,.01,"I") D ERR(SDECI+1,ITYP,,0) Q
  I CKATYP="C" I DFN'=$$GET1^DIQ(123,REQIEN,.02,"I") D ERR(SDECI+1,ITYP,,0) Q
  I CKATYP="A" I DFN'=$$GET1^DIQ(409.85,REQIEN,.01,"I") D ERR(SDECI+1,ITYP,,0) Q
@@ -111,8 +112,6 @@ APPADD(SDECY,SDECSTART,SDECEND,DFN,SDECRES,SDECLEN,SDECNOTE,SDECATID,SDECCR,SDMR
  I $P(SDAPTYP,"|",1)'="R" D
  . I $G(PROVIEN),'$D(^VA(200,+$G(PROVIEN),0)) D ERR(SDECI+1,"SDEC07 Error: Invalid provider ID.",DFN,1) S DONE=1
  . I $G(PROVIEN)="" S PROVIEN=$$GETPROVIDER^SDESCREATEAPPT(SDCL,$P(SDAPTYP,"|",1),$P(SDAPTYP,"|",2))
- I $P(SDAPTYP,"|",1)="R" D
- . I $G(PROVIEN),'$$GET1^DIQ(403.54,PROVIEN,.01,"I") D ERR(SDECI+1,"SDEC07 Error: Invalid recall provider ID.",DFN,1) S DONE=1
  Q:DONE
  ;validate service connected
  S SDSVCPR=$G(SDSVCPR)
@@ -320,14 +319,7 @@ STRIP(SDECZ) ;Replace control characters with spaces
  Q SDECZ
 ERR(SDECI,SDECERR,DFN,LOCK) ;Error processing
  S DFN=$G(DFN)
- S SDECI=SDECI+1
- S SDECERR=$TR(SDECERR,"^","~")
- S ^TMP("SDEC07",$J,SDECI)=$G(SDECAPPTID,0)_"^"_SDECERR_$C(30)
- S SDECI=SDECI+1
- S ^TMP("SDEC07",$J,SDECI)=$C(31)
- I $G(LOCK)=1 L -^DPT(DFN)
- I $G(LOCK)=2 L -^DPT(DFN)
- I +$G(SDECAPPTID) L -^SDEC(409.84,SDECAPPTID)
+ D ERR07^SDEC07A(SDECI,SDECERR,DFN,LOCK)
  Q
 ETRAP ;EP Error trap entry
  D ^%ZTER

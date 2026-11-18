@@ -1,5 +1,5 @@
-IBCE837ACC4 ;EDE/JWS - ACC consume X12 claim data ;
- ;;2.0;INTEGRATED BILLING;**770**;23-MAY-18;Build 119
+IBCE837ACC4 ;EDE/JWS - ACC consume X12 claim data ; Jun 06, 2023
+ ;;2.0;INTEGRATED BILLING;**770,855**;21-MAR-94;Build 8
  ;;Per VA Directive 6402, this routine should not be modified.
  ;
  ; Reference to NARY^XLFNAME7 in ICR #4568
@@ -13,7 +13,8 @@ D ; file dental service lines
  S XDL=$G(^TMP("IB837ACC",$J,"L",XP,0))
  S XPC=$P($P(XD,"*",2),":",2) I XPC="" Q
  ;JWS;9/29/25;changed $O(^ICPT("B" to $$FIND1^DIC
- S XPCPTR=$$FIND1^DIC(81,,"X",XPC,"B") I XPCPTR="" Q
+ ;JWS;7/20/26;EBILL-7088;IB*2.0*855v1;change quit conditional
+ S XPCPTR=$$FIND1^DIC(81,,"X",XPC,"B") I +XPCPTR=0 Q
  S XPOS=$P($G(^TMP("IB837ACC",$J)),"^",6),XPOS=$$FIND1^DIC(353.1,,,XPOS) I XPOS="" S XPOS=$$FIND1^DIC(353.1,,,11)
  S XPAY=$P($G(^TMP("IB837ACC",$J,"L",XP,0)),"^",6) I $J(XPAY,"",2)="0.00" S XPAY="0.01"
  S DIC("DR")="1////"_XDOS_";3////"_XP_";5////"_IBDIV_";8////"_XPOS_";19////"_$S(XPAY'="":XPAY,1:$P(XD,"*",3))
@@ -77,9 +78,10 @@ PS ; perform procedure swap when Medicare Primary
  ... I $P($P(XED,"^",2),"*",3)="M" S $P(^TMP("IB837ACC",$J,"L",XL,0),"^",16)=1 Q
  ... I $P($P(XED,"^",2),"*",3)="C" S $P(^TMP("IB837ACC",$J,"L",XL,0),"^",19)=1
  .. I $P($P(XED,"^",2),"*",3)'="M" Q
- .. I +PROC>99200,+PROC<99206 S PROCD="HC:G0463"_$P(PROCD,":",3,99),$P(^TMP("IB837ACC",$J,"L",XL,"SV2"),"*",3)=PROCD Q
- .. I +PROC>99210,+PROC<99216 S PROCD="HC:G0463"_$P(PROCD,":",3,99),$P(^TMP("IB837ACC",$J,"L",XL,"SV2"),"*",3)=PROCD Q
- .. I +PROC>99240,+PROC<99246 S PROCD="HC:G0463"_$P(PROCD,":",3,99),$P(^TMP("IB837ACC",$J,"L",XL,"SV2"),"*",3)=PROCD Q
+ .. ;JWS;7/16/26;EBILL-7088;IB*2.0*855v1;problem cross-walking, colon delimter was getting dropped
+ .. I +PROC>99200,+PROC<99206 S PROCD="HC:G0463"_$S($P(PROCD,":",3,99)="":"",1:":")_$P(PROCD,":",3,99),$P(^TMP("IB837ACC",$J,"L",XL,"SV2"),"*",3)=PROCD Q
+ .. I +PROC>99210,+PROC<99216 S PROCD="HC:G0463"_$S($P(PROCD,":",3,99)="":"",1:":")_$P(PROCD,":",3,99),$P(^TMP("IB837ACC",$J,"L",XL,"SV2"),"*",3)=PROCD Q
+ .. I +PROC>99240,+PROC<99246 S PROCD="HC:G0463"_$S($P(PROCD,":",3,99)="":"",1:":")_$P(PROCD,":",3,99),$P(^TMP("IB837ACC",$J,"L",XL,"SV2"),"*",3)=PROCD Q
  .. Q
  . I IBFT=2 D
  .. S XLD=$G(^TMP("IB837ACC",$J,"L",XL,"SV1")) I XLD="" Q
@@ -90,7 +92,10 @@ PS ; perform procedure swap when Medicare Primary
  ... I $P($P(XED,"^",2),"*",3)="M" S $P(^TMP("IB837ACC",$J,"L",XL,0),"^",16)=1 Q
  ... I $P($P(XED,"^",2),"*",3)="C" S $P(^TMP("IB837ACC",$J,"L",XL,0),"^",19)=1
  .. I $P($P(XED,"^",2),"*",3)'="M" Q
- .. I +PROC>99240,+PROC<99246 S PROCD=$S(PROC=99241:"HC:99212",PROC=99242:"HC:99212",PROC=99243:"HC:99213",PROC=99244:"HC:99214",PROC=99245:"HC:99215",1:PROC)_$P(PROCD,":",3,99),$P(^TMP("IB837ACC",$J,"L",XL,"SV1"),"*",2)=PROCD Q
+ .. ;JWS;7/16/26;EBILL-7088;IB*2.0*855v1;problem cross-walking, colon delimter was getting dropped
+ .. I +PROC>99240,+PROC<99246 D
+ ... S PROCD=$S(PROC=99241:"HC:99212",PROC=99242:"HC:99212",PROC=99243:"HC:99213",PROC=99244:"HC:99214",PROC=99245:"HC:99215",1:PROC)_$S($P(PROCD,":",3,99)="":"",1:":")_$P(PROCD,":",3,99),$P(^TMP("IB837ACC",$J,"L",XL,"SV1"),"*",2)=PROCD
+ ... Q
  . N XNB,XES
  . ;JWS;7/3/25;EBILL-5534;suppress claims containing vaccine codes as non-billable;changed tag name from NB to MNB
  . S XNB=$$NB^IBCE837ACC3(PROC)
@@ -310,16 +315,23 @@ EXTRACT ;loop thru all encounters and setup for extract to SQL for powerBI repor
  ;
 REPROCESS ;reprocess all open encounters that do not have a k# already
  ;JWS;9/18/25;EBILL-5937;auto-RA encounters
- N IBA,X,XAG,XATG,NOTE,RET,DUZ,IBREG
+ S $ET="D ^%ZTER"
+ N IBA,X,XAG,XATG,NOTE,RET,DUZ,IBREG,DT,DISYS,DILOCKTM,DTIME,DUZ,IO,EDT
+ D DTNOLF^DICRW
+ S EDT=$E(DT,1)_$E(DT,2,3)+1_$E(DT,4,7)
+ S ^XTMP("IBCE837ACC4",0)=EDT_"^"_DT_"^"_"reprocess open ACC encounters"
+ S ^XTMP("IBCE837ACC4",0,"T")=$H
  S IBREG=$$IBREG^IBCE837ACC()
  D DUZ^XUP(IBREG)  ; IA#4129
  S IBA=0
  F  S IBA=$O(^IBA(364.9,IBA)) Q:IBA'=+IBA  I $P(^(IBA,0),"^",16)'=3,$P(^(0),"^",16)'=2,$P($G(^(2)),"^",2)="" D
  . S XAG=$$GET1^DIQ(364.9,IBA_",",3.01)
- . S X=$$VAL^IBCE837ACCU(IBA)
+ . S ^XTMP("IBCE837ACC4",0,"A")=$G(^XTMP("IBCE837ACC4",0,"A"))+1,^("A",IBA)=""
+ . S X=$$VAL^IBCE837ACCU(IBA) I X S ^XTMP("IBCE837ACC4",0,"C")=$G(^XTMP("IBCE837ACC4",0,"C"))+1,^("C",IBA)=""
  . S XATG=$$GET1^DIQ(364.9,IBA_",",3.01)
  . S NOTE(1)="Encounter has been auto-RA'd (Resubmit for AutoGen)."
  . D ADDPREVACT^IBACCWLUTIL(.RET,IBA,DUZ,1005,XAG,XATG,.NOTE)
  . Q
+ S $P(^XTMP("IBCE837ACC4",0,"T"),"^",2)=$H
  Q
  ;

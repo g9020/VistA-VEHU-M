@@ -1,5 +1,5 @@
 DGPFBGR ;ALB/RPM - PRF BACKGROUND PROCESSING DRIVER ; 6/3/05 12:25pm
- ;;5.3;Registration;**425,650**;Aug 13, 1993;Build 3
+ ;;5.3;Registration;**425,650,1156**;Aug 13, 1993;Build 4
  ;
  Q   ;no direct entry
  ;
@@ -48,6 +48,10 @@ NOTIFY(DGDATE) ;Send notification message for pending Patient Record Flag
  . . ;
  . . ;get assignment record
  . . Q:'$$GETASGN^DGPFAA(DGAIEN,.DGPFA)
+ . . ;
+ . . ;DG*5.3*1156 - post patch all sites will have Review Date so need to only send notifications to "Owning Site"
+ . . Q:'$$ISDIV^DGPFUT(+DGPFA("OWNER"))
+ . . ;DG*5.3*1156 end
  . . ;
  . . ;retrieve pointer to patient record in PATIENT (#2) file
  . . S DGDFN=$P($G(DGPFA("DFN")),U,1)

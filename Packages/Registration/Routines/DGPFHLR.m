@@ -1,5 +1,5 @@
 DGPFHLR ;ALB/RPM - PRF HL7 RECEIVE DRIVERS ; Sep 11, 2023@10:20:27
- ;;5.3;Registration;**425,650,951,1005,1091**;Aug 13, 1993;Build 28
+ ;;5.3;Registration;**425,650,951,1005,1091,1156**;Aug 13, 1993;Build 4
  ;;Per VA Directive 6402, this routine should not be modified.
  ;
  ;  Reference to SAVEHL7^EHMHL7 supported by ICR #7424
@@ -168,14 +168,19 @@ STOORU(DGORU,DGERR) ;store ORU data array
  ..Q
  .; calculate the assignment STATUS from the ACTION
  .S DGPFA("STATUS")=$$STATUS^DGPFUT(DGPFAH("ACTION"))
+ .;DG*5.3*1156 - review date no longer calculated - it will be passed with each update (ORU) and query response (ORF)
+ .;start of old code comment out
  .; calculate new review date if this is ownership transfer
  .; if action = "continue" and current owner on file is different from owner in HL7 message, then it's an ownership transfer
- .I DGPFAH("ACTION")=2,$$GET1^DIQ(26.13,CURASGN_",",.04,"I")'=DGPFA("OWNER") D
- ..; if local site or division is the new owner, set review date
- ..I DGPFA("OWNER")=$P($$SITE^VASITE(),U)!$$ISDIV^DGPFUT(DGPFA("OWNER")) D
- ...S DGPFA("REVIEWDT")=$$GETRDT^DGPFAA3($P(DGPFA("FLAG"),U),DGPFAH("ASSIGNDT"))
- ...Q
- ..Q
+ .;I DGPFAH("ACTION")=2,$$GET1^DIQ(26.13,CURASGN_",",.04,"I")'=DGPFA("OWNER") D
+ .;.; if local site or division is the new owner, set review date
+ .;.I DGPFA("OWNER")=$P($$SITE^VASITE(),U)!$$ISDIV^DGPFUT(DGPFA("OWNER")) D
+ .;..S DGPFA("REVIEWDT")=$$GETRDT^DGPFAA3($P(DGPFA("FLAG"),U),DGPFAH("ASSIGNDT"))
+ .;..Q
+ .;.Q
+ .;end of old commented out code and start of new Review Date code
+ .S DGPFA("REVIEWDT")=$G(@DGORU@("REVIEWDT"))
+ .;DG*5.3*1156 end
  .; find out if we want to overwrite existing DBRS data
  .S STOFLG="" I DGADT=LASTDT,"^2^4^5^7^8^"[(U_DGPFAH("ACTION")_U) S STOFLG="D"
  .;validate before filing for single updates and new assignments
@@ -310,6 +315,8 @@ STOORF(DGDFN,DGORF,DGERR) ;store ORF data
  .S DGPFA("STATUS")=""
  .S DGPFA("OWNER")=$G(@DGORF@(DGSET,"OWNER"))
  .S DGPFA("ORIGSITE")=$G(@DGORF@(DGSET,"ORIGSITE"))
+ .;DG*5.3*1156 set Review Date array element to be filed (passed from OBR segment)
+ .S DGPFA("REVIEWDT")=$G(@DGORF@(DGSET,"REVIEWDT"))
  .M DGPFA("NARR")=@DGORF@(DGSET,"NARR")
  .; DBRS data
  .S DBRSCNT=0,DBRSNUM="" F  S DBRSNUM=$O(@DGORF@(DGSET,"DBRS",DBRSNUM)) Q:DBRSNUM=""  D

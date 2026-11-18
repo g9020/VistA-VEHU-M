@@ -1,7 +1,7 @@
 DVBAB71 ;ALB/KLB - CAPRI REQUEST STATUS INQUIRY ;09/11/00;6/29/2023 @10:54AM
- ;;2.7;AMIE;**35,250**;Apr 10, 1995;Build 19
+ ;;2.7;AMIE;**35,250,258**;Apr 10, 1995;Build 27
  ;
-STRT(MSG,DFN,RECIEN) ; 
+STRT(MSG,DFN,RECIEN,DVBSSNR) ;CAPRI-29019 CRA 8/28/2026 
  S U="^"
  K ^TMP("CAPRI")
  I '$D(DFN) S MSG(1)="You must select a patient."
@@ -17,7 +17,15 @@ STRT(MSG,DFN,RECIEN) ;
  S Y=$P(DVB0,U,4) X ^DD("DD")
  S ^TMP("CAPRI",MCNT)=" Patient Name: "_PTNAME_"             "_DOCTYP_Y_"^",MCNT=MCNT+1
  ;S ^TMP("CAPRI",MCNT)="SSN: "_$P(^DPT(DFN,0),U,9)_"^",MCNT=MCNT+1
- S ^TMP("CAPRI",MCNT)="          SSN: "_$P(^DPT(DFN,0),U,9)_"                  Claim Number: "_$P($G(^DPT(DFN,.31)),U,3)_"^",MCNT=MCNT+1   ;CAPRI-4838
+ N DVBIDLB,DVBIDVL,DVBPTID,DVBCLM
+ S DVBCLM=$P($G(^DPT(DFN,.31)),U,3)
+ I $G(DVBSSNR)=1 D
+ . S DVBPTID=$$ICNEDIPI^DVBASSNR1(DFN)
+ . S DVBIDLB=$S($P(DVBPTID,U,1)'="":"ICN",1:"EDIPI")
+ . S DVBIDVL=$S($P(DVBPTID,U,1)'="":$P(DVBPTID,U,1),1:$P(DVBPTID,U,2))
+ . S DVBCLM=$$CLAIMNUM^DVBASSNR1(DFN,DVBCLM)
+ I $G(DVBSSNR)'=1 S DVBIDLB="SSN",DVBIDVL=$P($G(^DPT(DFN,0)),U,9)
+ S ^TMP("CAPRI",MCNT)="          "_DVBIDLB_": "_DVBIDVL_"                 Claim Number: "_DVBCLM_"^",MCNT=MCNT+1
  S DIV=$P(DVB2,U,9) I DIV'="" S DIV=$P(^DG(40.8,DIV,0),U)
  S ^TMP("CAPRI",MCNT)="Receiving Div: "_DIV_"^",MCNT=MCNT+1
  S ^TMP("CAPRI",MCNT)="  Requisition          Status      Status Date    Operator    Current Division"_"^",MCNT=MCNT+1
@@ -34,7 +42,7 @@ DATA S ^TMP("CAPRI",MCNT)="  Notice/Discharge:   "_STAT_Y_"    "_OP_DIV_"^",MCNT
  S STAT=$P(DVB0,U,13) I STAT="P" S STAT="PENDING        " I STAT="C" S STAT="COMPLETED     " I STAT="" S STAT="              "
  S OP=$P(DVB1,U,15) I OP="" S OP="            "
  S ^TMP("CAPRI",MCNT)="21-day Certificate:   "_STAT_Y_"    "_OP_DIV_"^",MCNT=MCNT+1
- S Y=$P(DVB1,U) X ^DD("DD") S DIV=$P(DVB6,U,15)
+ S Y=$P(DVB1,U,2) X ^DD("DD") S DIV=$P(DVB6,U,15)
  S STAT=$P(DVB0,U,15) I STAT="P" S STAT="PENDING        " I STAT="C" S STAT="COMPLETED     " I STAT="" S STATUS="              "
  S OP=$P(DVB1,U,16) I OP="" S OP="            "
  S ^TMP("CAPRI",MCNT)="       Other/Exam:   "_STAT_Y_"    "_OP_DIV_"^",MCNT=MCNT+1

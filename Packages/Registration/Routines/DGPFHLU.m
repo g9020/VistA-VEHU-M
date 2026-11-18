@@ -1,5 +1,5 @@
 DGPFHLU ;ALB/RPM - PRF HL7 ORU/ACK PROCESSING ; 6/21/06 10:27am
- ;;5.3;Registration;**425,718,650,951,1063**;Aug 13, 1993;Build 7
+ ;;5.3;Registration;**425,718,650,951,1063,1156**;Aug 13, 1993;Build 4
  ;;Per VA Directive 6402, this routine should not be modified.
  ;
 BLDORU(DGPFA,DGHARR,DGHL,DGROOT) ;Build ORU~R01 Message/Segments
@@ -38,7 +38,8 @@ BLDORU(DGPFA,DGHARR,DGHL,DGROOT) ;Build ORU~R01 Message/Segments
  .S DGLDT=+$O(DGHARR(""),-1)  ; get last assignment date
  .Q:'$$GETHIST^DGPFAAH(DGHARR(DGLDT),.DGPFAH,1)  ; load asgn hx array
  .M LASTH=DGPFAH
- .S DGSEGSTR=$$OBR^DGPFHLU1(1,.DGPFA,.DGPFAH,"1,4,7,20,21",.DGHL) Q:DGSEGSTR=""
+ .;DG*5.3*1156 - add REVIEW DATE to OBR.8
+ .S DGSEGSTR=$$OBR^DGPFHLU1(1,.DGPFA,.DGPFAH,"1,4,7,8,20,21",.DGHL) Q:DGSEGSTR=""
  .S DGSEG=DGSEG+1,@DGROOT@(DGSEG)=DGSEGSTR
  .; start OBX segments
  .S DGSET=0
@@ -92,6 +93,7 @@ PARSORU(DGWRK,DGHL,DGROOT,DGPFERR) ;Parse ORU~R01 Message/Segments
  ;     "FLAG"                   FLAG NAME             .02  26.13
  ;     "OWNER"                  OWNER SITE            .04  26.13
  ;     "ORIGSITE"               ORIGINATING SITE      .05  26.13 
+ ;     "REVIEWDT"               REVIEW DATE           .06  26.13
  ;     "NARR",line              ASSIGNMENT NARRATIVE   1   26.13
  ;     assigndt,"ACTION"        ACTION                .03  26.13
  ;     assigndt,"COMMENT",line  HISTORY COMMENTS       1   26.14
@@ -181,6 +183,7 @@ OBR(DGSEG,DGCS,DGRS,DGORU,DGERR) ;
  ;            "FLAG"
  ;            "OWNER"
  ;            "ORIGSITE"
+ ;            "REVIEWDT"
  ;    DGERR - undefined on success, error array on failure
  ;            format: DGERR(seg_id,sequence,fld_pos)=error code
  ;
@@ -204,6 +207,9 @@ OBR(DGSEG,DGCS,DGRS,DGORU,DGERR) ;
  .S DGERR("OBR",DGSEG(1),21)=261125  ;invalid originating site
  .Q
  ;
+ ;DG*5.3*1156 - receive REVIEW DATE to file
+ S DGARR("REVIEWDT")=$$HL7TFM^XLFDT($G(DGSEG(8)))
+ ;end DG*5.3*1156
  ;load results array
  M @DGORU=DGARR
  Q
